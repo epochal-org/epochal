@@ -45,7 +45,7 @@ claude mcp add epochal -e EPOCHAL_API_KEY="$EPOCHAL_API_KEY" -- epochal-mcp --ti
 
 | Tool | Arguments | Returns |
 |---|---|---|
-| `web_search` | `query`; `num_results` (1-10, default 10); `domains` | Each result's title, URL and snippet |
+| `web_search` | `query`; `num_results` (1-20, default 10); `domains` | Each result's title, URL and snippet |
 | `web_fetch` | `url`; `max_characters` (1-100,000, default 20,000) | The page's title, URL and content as text, at most 100,000 characters |
 
 ## As a library

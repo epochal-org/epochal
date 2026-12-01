@@ -1,0 +1,134 @@
+load("@rules_python//python:defs.bzl", "py_binary", "py_test")
+
+package(default_visibility = ["//python:__subpackages__"])
+
+exports_files([
+    ".gitignore",
+    "requirements_lock.txt",
+])
+
+PYTHON_VERSIONS = [
+    "3.11",
+    "3.14",
+]
+
+PACKAGES = [
+    "//python/api:epochal_api",
+    "//python/sandbox:epochal_sandbox",
+]
+
+# The tools run from python/ over the tree as it is checked in, so they see all of it.
+TREE = glob([
+    "scripts/**",
+    "tests/**",
+    "tools/*.py",
+]) + [
+    "pyproject.toml",
+    "//api:src/time_portal/entities.rs",
+    "//python/api:tests",
+    "//python/sandbox:examples",
+    "//python/sandbox:tests",
+    "//spec:entities.json",
+    "//spec:examples",
+]
+
+py_binary(
+    name = "build_dist",
+    srcs = ["tools/build_dist.py"],
+    main = "tools/build_dist.py",
+    deps = ["@pypi//hatchling"],
+)
+
+[
+    py_test(
+        name = "pytest_" + version,
+        size = "medium",
+        srcs = ["tools/run_pytest.py"],
+        data = TREE,
+        main = "tools/run_pytest.py",
+        python_version = version,
+        deps = PACKAGES + [
+            "@pypi//pytest",
+            "@pypi//ruff",
+        ],
+    )
+    for version in PYTHON_VERSIONS
+]
+
+[
+    py_test(
+        name = "lint_" + version,
+        size = "medium",
+        srcs = [
+            "tools/run_lint.py",
+            "tools/run_pytest.py",
+        ],
+        imports = ["tools"],
+        data = TREE,
+        main = "tools/run_lint.py",
+        python_version = version,
+        deps = PACKAGES + [
+            "@pypi//mypy",
+            "@pypi//pytest",
+            "@pypi//ruff",
+        ],
+    )
+    for version in PYTHON_VERSIONS
+]
+
+# Beside its own wheel a package gets the wheels and third-party packages named here, and
+# check_dist.py holds each to the wheel's metadata.
+[
+    py_test(
+        name = "%s_dist_test" % package,
+        size = "small",
+        srcs = ["tools/check_dist.py"],
+        args = [
+            "$(rootpath //python/%s:pyproject.toml)" % package,
+            "$(rootpath //python/%s:dist)" % package,
+        ] + [
+            "--wheel=$(rootpath //python/%s:dist)" % wheel
+            for wheel in wheels
+        ] + [
+            "--package=" + name
+            for name in packages
+        ],
+        data = [
+            "//python/%s:dist" % wheel
+            for wheel in [package] + wheels
+        ] + ["//python/%s:pyproject.toml" % package],
+        main = "tools/check_dist.py",
+        deps = [
+            "@pypi//" + name
+            for name in packages
+        ],
+    )
+    for package, wheels, packages in [
+        (
+            "api",
+            [],
+            ["httpx"],
+        ),
+        (
+            "sandbox",
+            ["api"],
+            [
+                "h2",
+                "httpx",
+            ],
+        ),
+    ]
+]
+
+[
+    test_suite(
+        name = "python_" + version,
+        tests = [
+            ":api_dist_test",
+            ":lint_" + version,
+            ":pytest_" + version,
+            ":sandbox_dist_test",
+        ],
+    )
+    for version in PYTHON_VERSIONS
+]

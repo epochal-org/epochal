@@ -3,6 +3,17 @@
 Every package in this repository shares one version. Each release lists what changed for users,
 grouped by package, breaking changes first.
 
+## v0.1.3
+
+One Rust fix. No changes to the Python packages or the binaries.
+
+### Rust
+
+- `epochal-sandbox`: `Files::upload_file` and `Files::upload_dir` now return a `Send` future
+  when the call borrows the sandbox, so they work inside `#[async_trait]` methods and other
+  boxed `Send` futures. In v0.1.2 such a call failed to compile with "one type is more general
+  than the other".
+
 ## v0.1.2
 
 No changes to the crates, the Python packages or the binaries since v0.1.1. This release rebuilds

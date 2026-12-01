@@ -1,0 +1,25 @@
+exports_files([
+    "Cargo.lock",
+    "Cargo.toml",
+    "LICENSE",
+])
+
+# The Intel macOS binaries are built on Apple silicon.
+platform(
+    name = "macos_x86_64",
+    constraint_values = [
+        "@platforms//cpu:x86_64",
+        "@platforms//os:macos",
+    ],
+)
+
+# Windows builds C with clang-cl: MSVC's compiler stops at 260-character paths, which a
+# dependency's sources exceed under Bazel's output tree.
+platform(
+    name = "windows_clang_cl",
+    constraint_values = [
+        "@platforms//cpu:x86_64",
+        "@platforms//os:windows",
+        "@bazel_tools//tools/cpp:clang-cl",
+    ],
+)

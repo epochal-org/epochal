@@ -160,29 +160,42 @@ impl Files<'_> {
     /// call is free for it.
     async fn write_from(&self, path: &str, mut data: impl AsyncRead + Unpin) -> Result<(), Error> {
         let sandbox = self.sandbox;
-        let write = |offset: u64, chunk: Bytes| async move {
-            retry(|| {
-                sandbox
-                    .portal
-                    .write_file(sandbox.id(), path, offset, chunk.clone())
-            })
-            .await
-            .map_err(Error::from)
-        };
         let first = next_chunk(&mut data).await?;
         let offset = first.len() as u64;
-        write(0, first).await?;
-        let chunks = stream::try_unfold((data, offset), |(mut data, offset)| async move {
-            let chunk = next_chunk(&mut data).await?;
-            let next = offset + chunk.len() as u64;
-            Ok::<_, Error>((!chunk.is_empty()).then_some(((offset, chunk), (data, next))))
-        });
-        chunks
-            .map_ok(|(offset, chunk)| write(offset, chunk))
+        write_chunk(sandbox, path, 0, first).await?;
+        stream::try_unfold((data, offset), next_at)
+            .map_ok(|(offset, chunk)| write_chunk(sandbox, path, offset, chunk))
             .try_buffer_unordered(IN_FLIGHT)
             .try_for_each(|_| async { Ok(()) })
             .await
     }
+}
+
+/// A named fn, not a closure: a closure's borrowing future makes `write_from`'s fail `Send`
+/// wherever a caller boxes it, as `#[async_trait]` does.
+async fn write_chunk(
+    sandbox: &Sandbox,
+    path: &str,
+    offset: u64,
+    chunk: Bytes,
+) -> Result<(), Error> {
+    retry(|| {
+        sandbox
+            .portal
+            .write_file(sandbox.id(), path, offset, chunk.clone())
+    })
+    .await
+    .map(drop)
+    .map_err(Error::from)
+}
+
+/// The next chunk of `data` with the offset it lands at, and the state after it; none at the end.
+async fn next_at<R: AsyncRead + Unpin>(
+    (mut data, offset): (R, u64),
+) -> Result<Option<((u64, Bytes), (R, u64))>, Error> {
+    let chunk = next_chunk(&mut data).await?;
+    let next = offset + chunk.len() as u64;
+    Ok((!chunk.is_empty()).then_some(((offset, chunk), (data, next))))
 }
 
 async fn next_chunk(data: &mut (impl AsyncRead + Unpin)) -> io::Result<Bytes> {

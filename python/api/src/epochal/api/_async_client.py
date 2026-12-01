@@ -164,7 +164,7 @@ class AsyncTimePortal:
         """Web search as it would have answered at :attr:`as_of`.
 
         Args:
-            num_results: 1 to 10; the server defaults to 10.
+            num_results: 1 to 20; the server defaults to 10.
             domains: Only pages from these sites, subdomains included.
             exclude_domains: Never pages from these sites, subdomains included.
             languages: Preferred result languages as BCP 47 tags, most preferred first.

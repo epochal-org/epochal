@@ -34,7 +34,7 @@ const WEB_SEARCH: &str = "web_search";
 const WEB_FETCH: &str = "web_fetch";
 
 const DEFAULT_RESULTS: u32 = 10;
-const MAX_RESULTS: u32 = 10;
+const MAX_RESULTS: u32 = 20;
 const DEFAULT_CHARACTERS: u32 = 20_000;
 const MAX_CHARACTERS: u32 = 100_000;
 const LOOPBACK: [&str; 3] = ["localhost", "127.0.0.1", "::1"];
@@ -154,7 +154,7 @@ impl ToolsBuilder {
 struct SearchArgs {
     /// What to search the web for.
     query: String,
-    /// Most results to return, 1-10 (default 10).
+    /// Most results to return, 1-20 (default 10).
     #[schemars(range(min = 1, max = MAX_RESULTS))]
     num_results: Option<u32>,
     /// Only return pages from these sites, e.g. ["reuters.com"].

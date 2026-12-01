@@ -3,6 +3,7 @@ name = "epochal-api"
 description = "Client for the Epochal API. Its time portal serves web search, web fetch and sandboxes held to a past instant."
 version = { workspace = true }
 readme = "README.md"
+exclude = ["BUILD.bazel"]
 edition = { workspace = true }
 rust-version = { workspace = true }
 license = { workspace = true }

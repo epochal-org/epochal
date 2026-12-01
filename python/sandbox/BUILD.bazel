@@ -1,0 +1,41 @@
+load("@rules_python//python:defs.bzl", "py_library")
+load("//python:dist.bzl", "python_dist")
+
+package(default_visibility = ["//python:__subpackages__"])
+
+exports_files(["pyproject.toml"])
+
+py_library(
+    name = "epochal_sandbox",
+    srcs = glob(["src/**/*.py"]),
+    data = ["src/epochal/sandbox/py.typed"],
+    imports = ["src"],
+    deps = [
+        "//python/api:epochal_api",
+        "@pypi//h2",
+    ],
+)
+
+filegroup(
+    name = "examples",
+    srcs = glob(["examples/**"]),
+)
+
+filegroup(
+    name = "tests",
+    srcs = glob(["tests/**"]),
+)
+
+python_dist(
+    name = "dist",
+    srcs = glob([
+        "examples/**",
+        "src/**",
+        "tests/**",
+    ]) + [
+        "LICENSE",
+        "README.md",
+        "//python:.gitignore",
+    ],
+    pyproject = "pyproject.toml",
+)

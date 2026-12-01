@@ -1,0 +1,22 @@
+load("//bazel:rust.bzl", "cargo_library", "cargo_package", "cargo_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cargo_package()
+
+cargo_library(
+    name = "epochal_sandbox",
+    srcs = glob(["src/**/*.rs"]),
+    compile_data = ["README.md"],
+    deps = ["//api:epochal_api"],
+)
+
+cargo_test(
+    name = "sandbox_test",
+    srcs = glob(["tests/sandbox/*.rs"]),
+    crate_root = "tests/sandbox/main.rs",
+    deps = [
+        ":epochal_sandbox",
+        "//api:epochal_api",
+    ],
+)

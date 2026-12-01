@@ -165,7 +165,7 @@ async fn lists_search_and_fetch_with_their_arguments() {
         (arg["minimum"].clone(), arg["maximum"].clone())
     };
     assert_eq!(range(0, "max_characters"), (json!(1), json!(100_000)));
-    assert_eq!(range(1, "num_results"), (json!(1), json!(10)));
+    assert_eq!(range(1, "num_results"), (json!(1), json!(20)));
 }
 
 /// Whether `text` shows any timestamp the fixtures carry: `as_of`, `published_at`.

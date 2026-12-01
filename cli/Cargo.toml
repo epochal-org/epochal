@@ -3,6 +3,7 @@ name = "epochal-cli"
 description = "The Epochal command line: run an agent in a sandbox held to a past instant, and search or read the web as it stood then."
 version = { workspace = true }
 readme = "README.md"
+exclude = ["BUILD.bazel"]
 edition = { workspace = true }
 rust-version = { workspace = true }
 license = { workspace = true }

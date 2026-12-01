@@ -31,7 +31,7 @@ const PAGE_FORMAT: &str = "page";
 pub struct SearchRequest {
     /// What to search the web for.
     pub query: String,
-    /// The most results to return, 1 to 10. The server defaults to 10.
+    /// The most results to return, 1 to 20. The server defaults to 10.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub num_results: Option<u32>,
     /// Only return pages from these sites, subdomains included.

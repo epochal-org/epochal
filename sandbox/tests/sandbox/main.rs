@@ -6,6 +6,7 @@ mod relay;
 use std::fs;
 use std::net::TcpListener as StdTcpListener;
 use std::os::unix::fs::{PermissionsExt, symlink};
+use std::pin::Pin;
 use std::time::Duration;
 
 use axum::Router;
@@ -398,6 +399,27 @@ async fn a_file_goes_up_and_comes_back_byte_for_byte() {
         .await
         .unwrap();
     assert_eq!(fs::read(local.path().join("empty2")).unwrap(), b"");
+}
+
+#[tokio::test]
+async fn an_upload_borrowing_the_box_is_a_send_future() {
+    let fake = Fake::start().await;
+    let sb = live(&fake).await;
+    let local = tempfile::tempdir().unwrap();
+    let data = payload(123);
+    fs::write(local.path().join("up.bin"), &data).unwrap();
+
+    // The future an `#[async_trait]` method returns.
+    let upload: Pin<Box<dyn Future<Output = Result<(), Error>> + Send + '_>> = Box::pin(async {
+        sb.files()
+            .upload_file(local.path().join("up.bin"), "/work/f.bin")
+            .await
+    });
+    upload.await.unwrap();
+    assert_eq!(
+        fs::read(fake.root(sb.id()).join("work/f.bin")).unwrap(),
+        data
+    );
 }
 
 #[tokio::test]
