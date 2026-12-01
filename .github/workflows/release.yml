@@ -5,7 +5,15 @@ on:
     tags: ["v*"]
   workflow_dispatch:
   pull_request:
-    paths: [.github/workflows/release.yml, .github/scripts/release-notes.sh, CHANGELOG.md]
+    paths:
+      - .github/workflows/release.yml
+      - .github/scripts/release-notes.sh
+      - CHANGELOG.md
+      # The release builds on platforms CI does not, so a build change rehearses it.
+      - .bazelrc
+      - .bazelversion
+      - "**/*.bazel"
+      - "**/*.bzl"
 
 permissions:
   contents: read
@@ -50,17 +58,13 @@ jobs:
     name: binaries (${{ matrix.target }})
     needs: plan
     runs-on: ${{ matrix.os }}
-    permissions:
-      contents: read
-      id-token: write
-      attestations: write
     strategy:
       fail-fast: false
       matrix:
         include:
           - { target: x86_64-unknown-linux-gnu, os: ubuntu-22.04 }
           - { target: aarch64-unknown-linux-gnu, os: ubuntu-22.04-arm }
-          - { target: x86_64-apple-darwin, os: macos-latest }
+          - { target: x86_64-apple-darwin, os: macos-latest, flags: "--platforms=//:macos_x86_64" }
           - { target: aarch64-apple-darwin, os: macos-latest }
           - { target: x86_64-pc-windows-msvc, os: windows-latest }
     defaults:
@@ -69,80 +73,112 @@ jobs:
     env:
       VERSION: ${{ needs.plan.outputs.version }}
       TARGET: ${{ matrix.target }}
+      # Git Bash on Windows would otherwise rewrite a `//label` as a path.
+      MSYS2_ARG_CONV_EXCL: "*"
     steps:
       - uses: actions/checkout@v5
-      - run: rustup target add "$TARGET"
-      - run: cargo build --release --locked --target "$TARGET" -p epochal-cli -p epochal-mcp
-      - name: Package
+      - uses: bazel-contrib/setup-bazel@0.19.2
+        with:
+          bazelisk-cache: true
+          disk-cache: ${{ github.workflow }}-${{ matrix.target }}
+          repository-cache: true
+      - name: Build and package
+        env:
+          FLAGS: --compilation_mode=opt ${{ matrix.flags }}
         run: |
+          # shellcheck disable=SC2086
+          bazel build $FLAGS //cli:epochal //mcp:epochal-mcp
+          root=$(bazel info execution_root)
           mkdir dist
-          for bin in epochal epochal-mcp; do
+          for label in //cli:epochal //mcp:epochal-mcp; do
+            # shellcheck disable=SC2086
+            file=$(bazel cquery $FLAGS --output=files "$label")
+            bin=$(basename "$file" .exe)
             name="$bin-$VERSION-$TARGET"
             mkdir "$name"
-            cp LICENSE "$name/"
+            cp LICENSE "$root/$file" "$name/"
+            chmod 755 "$name/$(basename "$file")"  # Bazel's outputs are read-only
             if [[ "$TARGET" == *windows* ]]; then
-              cp "target/$TARGET/release/$bin.exe" "$name/"
               7z a -bd "dist/$name.zip" "$name" > /dev/null
             else
-              cp "target/$TARGET/release/$bin" "$name/"
               tar -czf "dist/$name.tar.gz" "$name"
             fi
           done
-      - if: needs.plan.outputs.publish == 'true'
-        uses: actions/attest-build-provenance@v3
-        with:
-          subject-path: dist/*
       - uses: actions/upload-artifact@v5
         with:
           name: dist-${{ matrix.target }}
           path: dist/*
           if-no-files-found: error
 
+  # Signs the archives without running any code from the repository.
+  attest:
+    needs: [plan, binaries, crates-io-check]
+    if: needs.plan.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          pattern: dist-*
+          path: dist
+          merge-multiple: true
+      - uses: actions/attest-build-provenance@v3
+        with:
+          subject-path: dist/*
+
   python:
     needs: plan
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: python
     steps:
       - uses: actions/checkout@v5
+      - uses: bazel-contrib/setup-bazel@0.19.2
+        with:
+          bazelisk-cache: true
+          disk-cache: ${{ github.workflow }}-python
+          repository-cache: true
+      - run: bazel build //python/api:dist //python/sandbox:dist
+      - run: mkdir dist && cp bazel-bin/python/api/dist/* bazel-bin/python/sandbox/dist/* dist/
       - uses: astral-sh/setup-uv@v7
-      - run: uv build --all-packages -o dist
       - run: uvx twine check --strict dist/*
       - uses: actions/upload-artifact@v5
         with:
           name: python-dist
-          path: python/dist/*
+          path: dist/*
           if-no-files-found: error
 
-  crates-io:
+  # Verifying a package compiles it, build scripts included, so this job holds no credential and
+  # the publish job below does not verify again.
+  crates-io-check:
     needs: [plan, binaries, python]
-    environment: ${{ needs.plan.outputs.publish == 'true' && 'crates-io' || '' }}
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      id-token: write
-    env:
-      CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
     steps:
       - uses: actions/checkout@v5
       # `cargo publish --workspace` needs cargo 1.90+; rust-toolchain.toml pins the MSRV.
       - run: rustup toolchain install stable --profile minimal
-      - if: needs.plan.outputs.publish != 'true'
-        run: cargo +stable publish --workspace --locked --dry-run
-      # crates.io trusted publishing only works for crates that already exist, so the first
-      # release uses the CARGO_REGISTRY_TOKEN secret; later ones exchange an OIDC token.
-      - if: needs.plan.outputs.publish == 'true' && env.CARGO_REGISTRY_TOKEN == ''
-        id: auth
+      - run: cargo +stable publish --workspace --locked --dry-run
+
+  crates-io:
+    needs: [plan, crates-io-check]
+    if: needs.plan.outputs.publish == 'true'
+    environment: crates-io
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v5
+      - run: rustup toolchain install stable --profile minimal
+      - id: auth
         uses: rust-lang/crates-io-auth-action@v1
-      - if: needs.plan.outputs.publish == 'true'
-        run: cargo +stable publish --workspace --locked
+      - run: cargo +stable publish --workspace --locked --no-verify
         env:
-          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token || env.CARGO_REGISTRY_TOKEN }}
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
 
   pypi:
     name: pypi (${{ matrix.package }})
-    needs: [plan, binaries, python]
+    needs: [plan, python, crates-io-check]
     # PyPI allows one pending trusted publisher per repository, workflow and environment.
     environment: ${{ needs.plan.outputs.publish == 'true' && format('pypi-{0}', matrix.package) || '' }}
     runs-on: ubuntu-latest
@@ -167,7 +203,9 @@ jobs:
         run: uv publish --trusted-publishing always ${{ matrix.files }}
 
   github-release:
-    needs: [plan, crates-io, pypi]
+    needs: [plan, attest, crates-io-check, crates-io, pypi]
+    # A dry run skips attest and crates-io.
+    if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
       contents: write

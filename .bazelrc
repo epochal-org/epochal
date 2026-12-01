@@ -1,0 +1,18 @@
+common --enable_platform_specific_config
+# Python namespace packages: `epochal` is split across python/api and python/sandbox.
+common --incompatible_default_to_explicit_init_py
+build --incompatible_strict_action_env
+build --@rules_rust//rust/settings:extra_rustc_flag=-Dwarnings
+build --@rules_rust//rust/settings:clippy_flags=-Dwarnings
+test --test_output=errors
+
+# `bazel test --config=lint //...` also runs clippy and checks formatting.
+build:lint --aspects=@rules_rust//rust:defs.bzl%rust_clippy_aspect,@rules_rust//rust:defs.bzl%rustfmt_aspect
+build:lint --output_groups=+clippy_checks,+rustfmt_checks
+
+build:windows --enable_runfiles
+# See //:windows_clang_cl. Needs LLVM, which Visual Studio's installer offers.
+build:windows --extra_execution_platforms=//:windows_clang_cl
+build:windows --extra_toolchains=@local_config_cc//:cc-toolchain-x64_windows-clang-cl
+
+try-import %workspace%/user.bazelrc

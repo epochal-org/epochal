@@ -12,38 +12,40 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-env:
-  CARGO_TERM_COLOR: always
-  RUSTFLAGS: -D warnings
-
 jobs:
   rust:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - run: rustup toolchain install
-      - uses: Swatinem/rust-cache@v2
-      - run: cargo fmt --all --check
-      - run: cargo clippy --workspace --all-targets --locked
-      - run: cargo test --workspace --locked
+      - uses: bazel-contrib/setup-bazel@0.19.2
+        with:
+          bazelisk-cache: true
+          disk-cache: ${{ github.workflow }}-${{ github.job }}
+          repository-cache: true
+      # Builds every target, lints it with clippy and rustfmt, and runs the Rust tests.
+      - run: bazel test --config=lint -- //... -//python/...
 
   python:
+    name: python (${{ matrix.python }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         python: ["3.11", "3.14"]
-    defaults:
-      run:
-        working-directory: python
     steps:
       - uses: actions/checkout@v5
-      - uses: astral-sh/setup-uv@v7
+      - uses: bazel-contrib/setup-bazel@0.19.2
         with:
-          python-version: ${{ matrix.python }}
-          enable-cache: true
-      - run: uv sync --locked
-      - run: uv run ruff check .
-      - run: uv run ruff format --check .
-      - run: uv run mypy
-      - run: uv run pytest
+          bazelisk-cache: true
+          disk-cache: ${{ github.workflow }}-${{ github.job }}-${{ matrix.python }}
+          repository-cache: true
+      # Bazel reads requirements_lock.txt. `--locked` holds uv.lock to the pyproject files, and
+      # the comparison holds requirements_lock.txt to uv.lock.
+      - uses: astral-sh/setup-uv@v7
+      - name: requirements_lock.txt is current
+        working-directory: python
+        run: |
+          diff <(grep -v '^ *#' requirements_lock.txt) \
+            <(uv export --locked --all-packages --all-groups --no-emit-workspace --no-header | grep -v '^ *#')
+      # ruff, mypy and pytest on this interpreter, and a check of the built sdists and wheels.
+      - run: bazel test //python:python_${{ matrix.python }}

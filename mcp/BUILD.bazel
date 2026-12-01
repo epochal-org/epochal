@@ -1,0 +1,33 @@
+load("//bazel:rust.bzl", "cargo_binary", "cargo_library", "cargo_package", "cargo_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cargo_package()
+
+cargo_library(
+    name = "epochal_mcp",
+    srcs = glob(
+        ["src/**/*.rs"],
+        exclude = ["src/main.rs"],
+    ),
+    compile_data = ["README.md"],
+    deps = ["//api:epochal_api"],
+)
+
+cargo_binary(
+    name = "epochal-mcp",
+    srcs = ["src/main.rs"],
+    deps = [
+        ":epochal_mcp",
+        "//api:epochal_api",
+    ],
+)
+
+cargo_test(
+    name = "tools_test",
+    srcs = ["tests/tools.rs"],
+    deps = [
+        ":epochal_mcp",
+        "//api:epochal_api",
+    ],
+)

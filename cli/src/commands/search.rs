@@ -19,8 +19,8 @@ pub struct Args {
     query: String,
     #[command(flatten)]
     as_of: AsOfArgs,
-    /// The most results, 1 to 10
-    #[arg(long, default_value_t = 10, value_parser = clap::value_parser!(u32).range(1..=10))]
+    /// The most results, 1 to 20
+    #[arg(long, default_value_t = 10, value_parser = clap::value_parser!(u32).range(1..=20))]
     num_results: u32,
     /// Only pages from these sites, comma-separated
     #[arg(long, value_delimiter = ',')]

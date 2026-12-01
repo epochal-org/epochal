@@ -3,6 +3,7 @@ name = "epochal-mcp"
 description = "MCP server giving an agent Epochal's web search and web fetch, held to a past instant by the time portal."
 version = { workspace = true }
 readme = "README.md"
+exclude = ["BUILD.bazel"]
 edition = { workspace = true }
 rust-version = { workspace = true }
 license = { workspace = true }

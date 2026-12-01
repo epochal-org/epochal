@@ -1,0 +1,84 @@
+"""The Epochal SDKs. Cargo.toml and python/pyproject.toml stay the source of truth for
+dependencies, versions and lints; Bazel reads them."""
+
+module(name = "epochal")
+
+# Listed first: its C++ toolchains target both macOS architectures from either.
+bazel_dep(name = "apple_support", version = "2.12.0")
+bazel_dep(name = "platforms", version = "1.1.0")
+bazel_dep(name = "rules_cc", version = "0.2.26")
+bazel_dep(name = "rules_python", version = "2.0.2")
+bazel_dep(name = "rules_rust", version = "0.74.0")
+
+# Named by the Windows toolchain flags in .bazelrc.
+cc_configure = use_extension("@rules_cc//cc:extensions.bzl", "cc_configure_extension")
+use_repo(cc_configure, "local_config_cc")
+
+rust = use_extension("@rules_rust//rust:extensions.bzl", "rust")
+rust.toolchain(
+    edition = "2024",
+    extra_target_triples = ["x86_64-apple-darwin"],
+    rustfmt_version = "1.88.0",
+    versions = ["1.88.0"],
+)
+use_repo(rust, "rust_toolchains")
+
+register_toolchains("@rust_toolchains//:all")
+
+crate = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate")
+crate.from_cargo(
+    name = "crates",
+    cargo_lockfile = "//:Cargo.lock",
+    manifests = [
+        "//:Cargo.toml",
+        "//api:Cargo.toml",
+        "//cli:Cargo.toml",
+        "//mcp:Cargo.toml",
+        "//sandbox:Cargo.toml",
+    ],
+    supported_platform_triples = [
+        "aarch64-apple-darwin",
+        "aarch64-unknown-linux-gnu",
+        "x86_64-apple-darwin",
+        "x86_64-pc-windows-msvc",
+        "x86_64-unknown-linux-gnu",
+    ],
+)
+use_repo(crate, "crates")
+
+PYTHON_VERSIONS = [
+    "3.11",
+    "3.14",
+]
+
+python = use_extension("@rules_python//python/extensions:python.bzl", "python")
+
+[
+    python.toolchain(
+        is_default = version == PYTHON_VERSIONS[0],
+        python_version = version,
+    )
+    for version in PYTHON_VERSIONS
+]
+
+pip = use_extension("@rules_python//python/extensions:pip.bzl", "pip")
+
+# `python -m ruff` looks for its binary where `pip install --target` leaves it.
+pip.whl_mods(
+    copy_executables = {"bin/ruff": "site-packages/bin/ruff"},
+    hub_name = "pypi_mods",
+    whl_name = "ruff",
+)
+use_repo(pip, "pypi_mods")
+
+[
+    pip.parse(
+        hub_name = "pypi",
+        python_version = version,
+        requirements_lock = "//python:requirements_lock.txt",
+        whl_modifications = {"@pypi_mods//:ruff.json": "ruff"},
+    )
+    for version in PYTHON_VERSIONS
+]
+
+use_repo(pip, "pypi")

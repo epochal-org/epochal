@@ -6,6 +6,8 @@ dependencies = ["epochal-api", "epochal-sandbox"]
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.8", "mypy>=1.13"]
+# What Bazel builds the sdists and wheels with; each package's [build-system] names the same backend.
+build = ["hatchling>=1.26"]
 
 [tool.uv]
 package = false

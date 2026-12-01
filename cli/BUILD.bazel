@@ -1,0 +1,16 @@
+load("//bazel:rust.bzl", "cargo_binary", "cargo_package")
+
+package(default_visibility = ["//visibility:public"])
+
+cargo_package()
+
+cargo_binary(
+    name = "epochal",
+    srcs = glob(["src/**/*.rs"]),
+    compile_data = glob(["testdata/**"]),
+    deps = [
+        "//api:epochal_api",
+        "//mcp:epochal_mcp",
+        "//sandbox:epochal_sandbox",
+    ],
+)

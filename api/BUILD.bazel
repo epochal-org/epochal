@@ -1,0 +1,28 @@
+load("//bazel:rust.bzl", "cargo_library", "cargo_package", "cargo_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cargo_package()
+
+exports_files(["src/time_portal/entities.rs"])
+
+cargo_library(
+    name = "epochal_api",
+    srcs = glob(["src/**/*.rs"]),
+    compile_data = ["README.md"],
+)
+
+[
+    cargo_test(
+        name = test + "_test",
+        srcs = ["tests/%s.rs" % test] + glob(["tests/common/**/*.rs"]),
+        compile_data = ["//spec:examples"],
+        crate_root = "tests/%s.rs" % test,
+        deps = [":epochal_api"],
+    )
+    for test in [
+        "client",
+        "entities",
+        "sandbox",
+    ]
+]

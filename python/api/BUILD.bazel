@@ -1,0 +1,32 @@
+load("@rules_python//python:defs.bzl", "py_library")
+load("//python:dist.bzl", "python_dist")
+
+package(default_visibility = ["//python:__subpackages__"])
+
+exports_files(["pyproject.toml"])
+
+py_library(
+    name = "epochal_api",
+    srcs = glob(["src/**/*.py"]),
+    data = ["src/epochal/api/py.typed"],
+    imports = ["src"],
+    deps = ["@pypi//httpx"],
+)
+
+filegroup(
+    name = "tests",
+    srcs = glob(["tests/**"]),
+)
+
+python_dist(
+    name = "dist",
+    srcs = glob([
+        "src/**",
+        "tests/**",
+    ]) + [
+        "LICENSE",
+        "README.md",
+        "//python:.gitignore",
+    ],
+    pyproject = "pyproject.toml",
+)
