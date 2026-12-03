@@ -1,6 +1,6 @@
 [package]
 name = "epochal-cli"
-description = "The Epochal command line: run an agent in a sandbox held to a past instant, and search or read the web as it stood then."
+description = "The Epochal command line: search or read the web, live or as it stood at a past instant, and run an agent in a sandbox held to that instant."
 version = { workspace = true }
 readme = "README.md"
 exclude = ["BUILD.bazel"]

@@ -1,10 +1,10 @@
 //! The tools served over streamable HTTP in-process, called by an rmcp client, against a fake
-//! time-portal API that replies with the API reference's examples.
+//! API that replies with the API reference's examples.
 
 use std::sync::{Arc, Mutex};
 
 use axum::extract::{Path, State};
-use axum::http::{HeaderMap, StatusCode};
+use axum::http::{HeaderMap, StatusCode, Uri};
 use axum::response::{IntoResponse, Response};
 use axum::routing::post;
 use axum::{Json, Router};
@@ -38,12 +38,13 @@ type Calls = Arc<Mutex<Vec<ToolCall>>>;
 async fn handle(
     State(log): State<Log>,
     Path(op): Path<String>,
+    uri: Uri,
     headers: HeaderMap,
     Json(body): Json<Value>,
 ) -> Response {
     let header = |name: &str| Some(headers.get(name)?.to_str().ok()?.to_owned());
     log.lock().unwrap().push(Seen {
-        path: format!("/v1/time-portal/{op}"),
+        path: uri.path().to_owned(),
         accept_datetime: header("accept-datetime"),
         body: body.clone(),
     });
@@ -73,18 +74,25 @@ async fn spawn(app: Router) -> String {
     addr
 }
 
-/// The tools, using `api_key` against the fake API; returns them, the fake API's request log and
-/// every call the observer was given.
-async fn tools(api_key: &str, allowed_hosts: &[&str]) -> (Tools, Log, Calls) {
+/// A client using `api_key` against the fake API, and the fake API's request log.
+async fn fake_api(api_key: &str) -> (Client, Log) {
     let log = Log::default();
     let api = Router::new()
         .route("/v1/time-portal/{op}", post(handle))
+        .route("/v1/{op}", post(handle))
         .with_state(log.clone());
     let client = Client::builder()
         .with_api_key(api_key)
         .with_base_url(format!("http://{}", spawn(api).await))
         .build()
         .unwrap();
+    (client, log)
+}
+
+/// The tools, using `api_key` against the fake API; returns them, the fake API's request log and
+/// every call the observer was given.
+async fn tools(api_key: &str, allowed_hosts: &[&str]) -> (Tools, Log, Calls) {
+    let (client, log) = fake_api(api_key).await;
     let calls = Calls::default();
     let observed = calls.clone();
     let tools = Tools::time_portal(AS_OF.parse().unwrap())
@@ -197,7 +205,7 @@ async fn search_numbers_each_result_with_its_title_url_and_snippet() {
     assert_eq!(seen.accept_datetime.as_deref(), Some(AS_OF));
     assert_eq!(
         seen.body,
-        json!({"query": "battery gigafactory delays", "num_results": 10, "domains": ["example.com"]})
+        json!({"query": "battery gigafactory delays", "num_results": 20, "domains": ["example.com"]})
     );
 }
 
@@ -443,4 +451,47 @@ async fn an_in_process_call_answers_as_the_mcp_call_does() {
     let missing = tools.call("web_search", json!({"num_results": 3})).await;
     assert_eq!(missing.is_error, Some(true));
     assert!(text(&missing).contains("query"), "{}", text(&missing));
+}
+
+#[tokio::test]
+async fn live_tools_read_the_live_web_and_show_dates() {
+    let (client, log) = fake_api("good-key").await;
+    let tools = Tools::live().with_client(client).build().unwrap();
+    assert_eq!(tools.as_of(), None);
+
+    let found = text(&tools.call("web_search", json!({"query": "battery"})).await);
+    let page = text(
+        &tools
+            .call(
+                "web_fetch",
+                json!({"url": "https://news.example.com/energy/battery-plant-delay"}),
+            )
+            .await,
+    );
+
+    assert!(
+        found.contains("   published 2026-02-11T06:12:00Z\n"),
+        "{found}"
+    );
+    assert!(
+        page.contains("\npublished 2026-02-11T06:12:00Z\n"),
+        "{page}"
+    );
+    let seen = log.lock().unwrap().clone();
+    let paths: Vec<_> = seen.iter().map(|s| s.path.as_str()).collect();
+    assert_eq!(paths, ["/v1/search", "/v1/fetch"]);
+    assert!(seen.iter().all(|s| s.accept_datetime.is_none()), "{seen:?}");
+}
+
+#[tokio::test]
+async fn both_modes_offer_the_same_tools() {
+    let (client, _) = fake_api("good-key").await;
+    let live = Tools::live().with_client(client.clone()).build().unwrap();
+    let held = Tools::time_portal(AS_OF.parse().unwrap())
+        .with_client(client)
+        .build()
+        .unwrap();
+
+    assert_eq!(live.definitions(), held.definitions());
+    assert_eq!(held.as_of(), AS_OF.parse().ok());
 }

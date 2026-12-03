@@ -22,6 +22,7 @@ from epochal.api._types import (
     FileList,
     FileRange,
     FileStat,
+    Location,
     Network,
     SandboxInfo,
     SandboxList,
@@ -34,8 +35,9 @@ T = TypeVar("T")
 
 
 class AsyncClient:
-    """An asyncio Epochal API client: reuses connections. Each API
-    module is a handle from it, such as :meth:`time_portal`.
+    """An asyncio Epochal API client: reuses connections. Each way
+    the API serves the web is a handle from it: :meth:`live` for the web as it is now,
+    :meth:`time_portal` for the web held to a past instant.
 
     Use it as an async context manager, or await :meth:`close`, to release its connections.
 
@@ -44,8 +46,9 @@ class AsyncClient:
         base_url: Defaults to ``EPOCHAL_BASE_URL``, then ``https://api.epochal.com``.
         max_retries: How many times a call is retried after a dropped connection, a timeout, or
             a 408, 429, 500, 502, 503, 504 or 520-524, with jittered exponential backoff that
-            honors ``Retry-After``, sleeping at most 60 s in all. Search, fetch and page are
-            billed, so they are retried only on 408, 429 and 503. ``0`` disables retries.
+            honors ``Retry-After``, sleeping at most 60 s in all. Search, fetch and page, live or
+            held, are billed, so they are retried only on 408, 429 and 503. ``0`` disables
+            retries.
         timeout: For the client this makes; by default 10 s to connect and 85 s to read.
         http_client: An ``httpx.AsyncClient`` to send with, for proxies or custom transports. It is
             not closed by :meth:`close`; redirects are never followed through it.
@@ -78,6 +81,10 @@ class AsyncClient:
         """The time portal held to ``as_of``: web search, web fetch and sandboxes as they stood
         then. A bare day means its last second, 23:59:59 UTC."""
         return AsyncTimePortal(self, as_of)
+
+    def live(self) -> AsyncLive:
+        """The live web: web search and web fetch as the web is now."""
+        return AsyncLive(self)
 
     async def close(self) -> None:
         """Releases the connections of the client this made; one passed in is left open."""
@@ -112,6 +119,109 @@ class AsyncClient:
         except httpx.HTTPError as e:
             raise b.transport_error(e) from e
         return b.result(call, response, retried=retried)
+
+
+class AsyncLive:
+    """The live web, from :meth:`AsyncClient.live`: search and fetch read the web as it is now, and
+    return the types the time portal's do, with ``as_of`` ``None``. Each call is sent through the
+    client, with its connections and retries."""
+
+    __slots__ = ("_client",)
+
+    def __init__(self, client: AsyncClient) -> None:
+        self._client = client
+
+    @property
+    def as_of(self) -> None:
+        """``None``: the live web is held to no instant, unlike :attr:`AsyncTimePortal.as_of`."""
+        return None
+
+    def __repr__(self) -> str:
+        return f"AsyncLive({self._client!r})"
+
+    @property
+    def client(self) -> AsyncClient:
+        """The client its calls go through."""
+        return self._client
+
+    async def _send(self, call: Call[T]) -> T:
+        return await self._client._send(call)
+
+    async def search(
+        self,
+        query: str,
+        *,
+        num_results: int | None = None,
+        domains: Sequence[str] = (),
+        exclude_domains: Sequence[str] = (),
+        languages: Sequence[str] = (),
+        location: str | Location | None = None,
+        published_after: Instant | None = None,
+        published_before: Instant | None = None,
+        categories: Sequence[Category | str] = (),
+        include_text: bool = False,
+        extra_body: Mapping[str, Any] | None = None,
+    ) -> SearchResponse:
+        """Web search over the live web. :meth:`AsyncTimePortal.search` takes the same arguments but
+        ``location`` and ``published_before``.
+
+        Args:
+            num_results: 1 to 20; the server defaults to 10.
+            domains: Only pages from these sites, subdomains included.
+            exclude_domains: Never pages from these sites, subdomains included.
+            languages: Preferred result languages as BCP 47 tags, most preferred first.
+            location: Where your user is, so results are localized: a two-letter country code
+                such as ``"US"``, or a :class:`~epochal.api.web.Location` point.
+            published_after: Only pages published at or after this instant; a bare day is its
+                first second, so the day is included.
+            published_before: Only pages published before this instant; a bare day is its
+                first second, so the day itself is left out.
+            categories: Only pages in these categories; empty searches everything. A name
+                this version doesn't list is sent as given.
+            include_text: Also return each page's full text.
+            extra_body: Fields this version doesn't model, sent in the body as given.
+        """
+        body = b.search_body(
+            query,
+            num_results=num_results,
+            domains=domains,
+            exclude_domains=exclude_domains,
+            languages=languages,
+            location=location,
+            published_after=published_after,
+            published_before=published_before,
+            categories=categories,
+            include_text=include_text,
+            extra_body=extra_body,
+        )
+        parse = b.json(SearchResponse.from_json)
+        return await self._send(Call("POST", b.V1 + b.SEARCH, parse, json=body, billed=True))
+
+    async def fetch(
+        self,
+        url: str,
+        *,
+        max_characters: int | None = None,
+        max_age: Duration | None = None,
+        extra_body: Mapping[str, Any] | None = None,
+    ) -> FetchResponse:
+        """One page of the live web, as markdown with its metadata. A page that could not be read
+        is returned, with ``status`` :attr:`PageStatus.ERROR`, not raised.
+        :meth:`AsyncTimePortal.fetch` takes the same arguments but ``max_age``.
+
+        Args:
+            max_characters: Cut ``content`` to this many characters; the server defaults to
+                100,000.
+            max_age: Serve a cached copy only if it is at most this old; ``0`` reads the page
+                fresh. By default any cached copy may be served.
+            extra_body: Fields this version doesn't model, sent in the body as given.
+        """
+        body = b.fetch_body(url, max_characters=max_characters, extra_body=extra_body)
+        headers = b.cache_control(max_age)
+        parse = b.json(FetchResponse.from_json)
+        return await self._send(
+            Call("POST", b.V1 + b.FETCH, parse, headers=headers, json=body, billed=True)
+        )
 
 
 class AsyncTimePortal:
@@ -161,7 +271,8 @@ class AsyncTimePortal:
         include_text: bool = False,
         extra_body: Mapping[str, Any] | None = None,
     ) -> SearchResponse:
-        """Web search as it would have answered at :attr:`as_of`.
+        """Web search as it would have answered at :attr:`as_of`. Takes the arguments of
+        :meth:`AsyncLive.search` but the live-only ``location`` and ``published_before``.
 
         Args:
             num_results: 1 to 20; the server defaults to 10.
@@ -174,21 +285,20 @@ class AsyncTimePortal:
             include_text: Also return each page's full text.
             extra_body: Fields this version doesn't model, sent in the body as given.
         """
-        body = b.compact(
-            query=query,
+        body = b.search_body(
+            query,
             num_results=num_results,
-            domains=list(domains),
-            exclude_domains=list(exclude_domains),
-            languages=list(languages),
-            published_after=None
-            if published_after is None
-            else _wire.instant_param(published_after),
-            categories=[str(c) for c in categories],
-            include_text=include_text or None,
-        ) | dict(extra_body or {})
-        parse = b.json(SearchResponse.from_json)
+            domains=domains,
+            exclude_domains=exclude_domains,
+            languages=languages,
+            published_after=published_after,
+            categories=categories,
+            include_text=include_text,
+            extra_body=extra_body,
+        )
+        parse = b.json(b.held(SearchResponse.from_json))
         return await self._send(
-            Call("POST", "/search", parse, headers=self._headers, json=body, billed=True)
+            Call("POST", b.SEARCH, parse, headers=self._headers, json=body, billed=True)
         )
 
     async def fetch(
@@ -199,17 +309,18 @@ class AsyncTimePortal:
         extra_body: Mapping[str, Any] | None = None,
     ) -> FetchResponse:
         """One page as it read at :attr:`as_of`, as markdown with its metadata. A page that could
-        not be read is returned, with ``status`` :attr:`PageStatus.ERROR`, not raised.
+        not be read is returned, with ``status`` :attr:`PageStatus.ERROR`, not raised. Takes the
+        arguments of :meth:`AsyncLive.fetch` but the live-only ``max_age``.
 
         Args:
             max_characters: Cut ``content`` to this many characters; the server defaults to
                 100,000.
             extra_body: Fields this version doesn't model, sent in the body as given.
         """
-        body = b.compact(url=url, max_characters=max_characters) | dict(extra_body or {})
-        parse = b.json(FetchResponse.from_json)
+        body = b.fetch_body(url, max_characters=max_characters, extra_body=extra_body)
+        parse = b.json(b.held(FetchResponse.from_json))
         return await self._send(
-            Call("POST", "/fetch", parse, headers=self._headers, json=body, billed=True)
+            Call("POST", b.FETCH, parse, headers=self._headers, json=body, billed=True)
         )
 
     async def page(self, url: str) -> Document:
@@ -222,7 +333,7 @@ class AsyncTimePortal:
 
         body = {"url": url, "format": "page"}
         return await self._send(
-            Call("POST", "/fetch", parse, headers=self._headers, json=body, billed=True)
+            Call("POST", b.FETCH, parse, headers=self._headers, json=body, billed=True)
         )
 
     async def create_sandbox(

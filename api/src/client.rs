@@ -31,8 +31,9 @@ pub const MAX_WAIT: Duration = Duration::from_secs(55);
 /// the server's own slack on a wait.
 const LONGEST_ANSWER: Duration = Duration::from_secs(80);
 
-/// An Epochal API client, from [`Client::builder`]. Each API module is a handle from it, such as
-/// [`time_portal`](Self::time_portal). Cheap to clone; clones share one connection pool.
+/// An Epochal API client, from [`Client::builder`]. Each way the API serves the web is a handle
+/// from it: [`live`](Self::live) for the web as it is now, [`time_portal`](Self::time_portal) for
+/// the web held to a past instant. Cheap to clone; clones share one connection pool.
 #[derive(Clone)]
 pub struct Client {
     http: reqwest::Client,
@@ -70,6 +71,11 @@ impl ClientBuilder {
         let api_key = or_env(self.api_key, API_KEY_ENV).ok_or(Error::MissingApiKey)?;
         let base_url =
             or_env(self.base_url, BASE_URL_ENV).unwrap_or_else(|| DEFAULT_BASE_URL.to_owned());
+        if !base_url.starts_with("https://") && !base_url.starts_with("http://") {
+            return Err(Error::InvalidArgument(format!(
+                "base URL {base_url:?} is not http(s)"
+            )));
+        }
         let http = reqwest::Client::builder()
             .redirect(Policy::none())
             .connect_timeout(Duration::from_secs(10))
@@ -219,6 +225,16 @@ mod tests {
         let vars = [(API_KEY_ENV, "k"), (BASE_URL_ENV, "http://localhost:8080/")];
         let c = Client::builder().build_with(env(&vars)).unwrap();
         assert_eq!(c.base_url, "http://localhost:8080");
+    }
+
+    #[test]
+    fn a_base_url_without_a_scheme_is_refused_when_built() {
+        let vars = [(API_KEY_ENV, "k"), (BASE_URL_ENV, "api.epochal.com")];
+        let err = Client::builder().build_with(env(&vars)).unwrap_err();
+        assert!(
+            matches!(&err, Error::InvalidArgument(m) if m.contains("api.epochal.com")),
+            "{err:?}"
+        );
     }
 
     #[test]

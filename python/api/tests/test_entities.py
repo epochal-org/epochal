@@ -17,6 +17,13 @@ from epochal.api.entities import (
     PersonProperties,
     PlaceProperties,
     PlaceState,
+    SecurityType,
+    Sport,
+    SportsGameStatus,
+    SportsPage,
+    SportsProperties,
+    StockProperties,
+    TradingSession,
     UnknownProperties,
     WeatherProperties,
     WeatherStatus,
@@ -103,27 +110,80 @@ def test_weather_reads_into_its_class() -> None:
     assert weather.days is None
 
 
-@pytest.mark.parametrize(
-    "sent",
-    [
+def test_a_stock_reads_into_its_class() -> None:
+    stock = Entity.from_json(example("stock")).typed
+
+    assert isinstance(stock, StockProperties)
+    assert stock.name == "Apple Inc."
+    assert stock.security_type is SecurityType.COMMON_STOCK
+    assert stock.identifiers.ticker == "AAPL"
+    assert stock.issuer is not None
+    assert stock.issuer.id is None
+    assert stock.latest is not None
+    assert stock.latest.date == dt.date(2026, 11, 12)
+    assert stock.latest.close == 354.88
+    assert stock.intraday is not None
+    assert stock.intraday.session is TradingSession.REGULAR
+    assert stock.intraday.price == 356.1
+    assert stock.intraday.ohlc is None
+    assert stock.chart is not None
+    assert len(stock.chart.prices) == 2
+    assert stock.offering is None
+
+
+def test_a_sports_league_reads_into_its_class() -> None:
+    league = Entity.from_json(example("sports")).typed
+
+    assert isinstance(league, SportsProperties)
+    assert league.page is SportsPage.LEAGUE
+    assert league.name == "NBA"
+    assert league.sport is Sport.BASKETBALL
+    assert league.latest_game_day == dt.date(2026, 11, 19)
+    assert league.team is None
+    assert league.games is not None
+    [game] = league.games.games
+    assert game.status is SportsGameStatus.FINAL
+    assert game.sides[0].score == 118
+    assert game.sides[0].periods == [28, 31, 25, 26, 8]
+    assert league.standings is not None
+    assert league.standings.groups[0].rows[0].wins == 11
+
+
+def test_a_null_among_an_entrants_period_scores_stays_in_place() -> None:
+    sent = example("sports")
+    sent["properties"]["games"]["games"][0]["entrants"] = [
         {
-            "id": "https://world.epochal.com/index/spx",
-            "type": "index",
-            "schema_version": 1,
-            "updated_at": "2026-11-20T21:00:00Z",
-            "properties": {"name": "S&P 500", "level": 6012.5},
-        },
-        example("stock"),
-    ],
-    ids=["index", "stock"],
-)
-def test_a_type_this_version_does_not_model_keeps_its_properties(sent: dict[str, Any]) -> None:
+            "athlete": {"id": None, "name": "A. Golfer"},
+            "place": 1,
+            "to_par": -2,
+            "periods": [-2, None, 0.5],
+            "winner": None,
+        }
+    ]
+
+    league = Entity.from_json(sent).typed
+
+    assert isinstance(league, SportsProperties)
+    assert league.games is not None
+    assert league.games.games[0].entrants[0].periods == [-2, None, 0.5]
+
+
+def test_a_type_this_version_does_not_model_keeps_its_properties() -> None:
+    sent = {
+        "id": "https://world.epochal.com/index/spx",
+        "type": "index",
+        "schema_version": 1,
+        "updated_at": "2026-11-20T21:00:00Z",
+        "properties": {"name": "S&P 500", "level": 6012.5},
+    }
     assert Entity.from_json(sent).typed == UnknownProperties(
         sent["type"], sent["schema_version"], sent["properties"]
     )
 
 
-@pytest.mark.parametrize("kind", ["organization", "person", "place", "crypto", "weather"])
+@pytest.mark.parametrize(
+    "kind", ["organization", "person", "place", "stock", "crypto", "weather", "sports"]
+)
 def test_a_layout_newer_than_this_version_keeps_its_properties(kind: str) -> None:
     current = example(kind)
     newer = {**current, "schema_version": current["schema_version"] + 1}

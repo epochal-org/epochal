@@ -12,7 +12,7 @@ from epochal.api._errors import InvalidArgumentError
 Instant = dt.datetime | dt.date | str
 """An instant: an aware ``datetime``, an ISO 8601 string, or a day (a ``date`` or ``"YYYY-MM-DD"``).
 As an ``as_of``, a day means its last second, 23:59:59 UTC, as the API reads one; as
-``published_after``, its first."""
+``published_after`` or ``published_before``, its first."""
 
 Duration = dt.timedelta | int
 """A duration: a ``timedelta`` or whole seconds; the API takes only positive whole seconds."""
@@ -61,17 +61,21 @@ def parse_optional_instant(text: str | None) -> dt.datetime | None:
     return None if text is None else parse_instant(text)
 
 
+def seconds(value: Duration) -> int:
+    """``value`` in whole seconds, which may be zero or negative; anything else is refused."""
+    if isinstance(value, dt.timedelta):
+        whole = int(value.total_seconds())
+        if whole != value.total_seconds() or value.microseconds:
+            raise InvalidArgumentError(f"{value} is not a whole number of seconds")
+        return whole
+    if isinstance(value, int) and not isinstance(value, bool):
+        return value
+    raise InvalidArgumentError(f"{value!r} is not a timedelta or whole seconds")
+
+
 def duration(value: Duration) -> str:
     """``value`` as the API writes it: the largest unit that divides it exactly."""
-    if isinstance(value, dt.timedelta):
-        seconds = value.total_seconds()
-        whole = int(seconds)
-        if whole != seconds or value.microseconds:
-            raise InvalidArgumentError(f"{value} is not a whole number of seconds")
-    elif isinstance(value, int) and not isinstance(value, bool):
-        whole = value
-    else:
-        raise InvalidArgumentError(f"{value!r} is not a timedelta or whole seconds")
+    whole = seconds(value)
     if whole <= 0:
         raise InvalidArgumentError(f"{value!r} is not a positive duration")
     for unit in ("h", "m"):

@@ -1,7 +1,7 @@
 [project]
 name = "epochal-api"
-version = "0.1.3"
-description = "Client for the Epochal API. Its time portal serves web search, web fetch and sandboxes held to a past instant."
+version = "0.2.0"
+description = "Client for the Epochal API: web search and web fetch, live or held to a past instant by the time portal, and time-portal sandboxes."
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.11.4"

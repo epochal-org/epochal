@@ -1,7 +1,8 @@
 """The time portal: the web, and Linux sandboxes, held to a past instant. Its calls are methods of
 :class:`TimePortal`, held to one instant, from :meth:`epochal.api.Client.time_portal`
 (:class:`AsyncTimePortal` from :meth:`epochal.api.AsyncClient.time_portal`); its request and
-response types are here too.
+response types are here too. Search and fetch take and return the types shared with the live
+web, from :mod:`epochal.api.web`, with ``as_of`` set.
 
     from epochal.api import Client
     from epochal.api.time_portal import PageStatus

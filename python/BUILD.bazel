@@ -24,7 +24,7 @@ TREE = glob([
     "tools/*.py",
 ]) + [
     "pyproject.toml",
-    "//api:src/time_portal/entities.rs",
+    "//api:src/entities.rs",
     "//python/api:tests",
     "//python/sandbox:examples",
     "//python/sandbox:tests",

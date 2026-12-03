@@ -15,7 +15,7 @@ const UNKNOWN_KIND: &str = "unknown";
 #[non_exhaustive]
 pub enum Error {
     /// No API key was given and `EPOCHAL_API_KEY` is unset or empty.
-    #[error("no API key: call with_api_key or set {API_KEY_ENV}")]
+    #[error("no API key: set {API_KEY_ENV}, or pass a key to the client")]
     MissingApiKey,
     /// An argument the API can't take, refused before any request.
     #[error("invalid argument: {0}")]

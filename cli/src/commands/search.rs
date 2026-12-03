@@ -1,14 +1,12 @@
-//! `search`: the web as it stood at `--as-of`.
+//! `search`: the web, live or as it stood at `--as-of`.
 
 use anyhow::Result;
 use clap::Args as ClapArgs;
-use epochal_api::Client;
-use epochal_api::time_portal::web::{SearchRequest, SearchResponse};
+use epochal_api::web::{SearchRequest, SearchResponse, Web};
 use epochal_mcp::text;
 use serde::Serialize;
 
-use super::{Command, Done};
-use crate::cli::AsOfArgs;
+use super::{Done, WebCommand};
 use crate::output::Report;
 use crate::output::trace::Trace;
 
@@ -16,9 +14,8 @@ const OP: &str = "search";
 
 #[derive(ClapArgs)]
 pub struct Args {
+    /// What to search the web for
     query: String,
-    #[command(flatten)]
-    as_of: AsOfArgs,
     /// The most results, 1 to 20
     #[arg(long, default_value_t = 10, value_parser = clap::value_parser!(u32).range(1..=20))]
     num_results: u32,
@@ -34,18 +31,14 @@ pub struct Found {
     response: SearchResponse,
 }
 
-impl Command for Args {
+impl WebCommand for Args {
     type Report = Found;
 
-    async fn run(self, trace: Option<Trace>) -> Result<Done<Found>> {
+    async fn run(self, web: &impl Web, trace: Option<Trace>) -> Result<Done<Found>> {
         let mut request = SearchRequest::new(&self.query);
         request.num_results = Some(self.num_results);
         request.domains = self.domains;
-        let response = Client::builder()
-            .build()?
-            .time_portal(self.as_of.as_of)
-            .search(&request)
-            .await?;
+        let response = web.search(&request).await?;
         if let Some(mut trace) = trace {
             trace.answer(OP, &response);
         }

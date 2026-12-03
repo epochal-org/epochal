@@ -54,19 +54,33 @@ def body(request: httpx.Request) -> Any:
     return json.loads(request.content)
 
 
-class Api:
-    """The time portal of a client of either flavour, held to ``as_of``, its calls made
-    blocking."""
+class Blocking:
+    """``target``'s methods, made blocking."""
 
-    def __init__(self, client: Client | AsyncClient, as_of: Any = AS_OF) -> None:
-        self.client = client
-        self.portal = client.time_portal(as_of)
+    def __init__(self, target: Any) -> None:
+        self._target = target
 
-    def __getattr__(self, name: str) -> Callable[..., Any]:
-        method = getattr(self.portal, name)
+    def __getattr__(self, name: str) -> Any:
+        method = getattr(self._target, name)
+        if not callable(method):
+            return method
 
         def call(*args: Any, **kwargs: Any) -> Any:
             result = method(*args, **kwargs)
             return asyncio.run(result) if inspect.isawaitable(result) else result
 
         return call
+
+
+class Api(Blocking):
+    """The time portal of a client of either flavour, held to ``as_of``, its calls made
+    blocking; :attr:`live` is the client's own."""
+
+    def __init__(self, client: Client | AsyncClient, as_of: Any = AS_OF) -> None:
+        self.client = client
+        self.portal = client.time_portal(as_of)
+        super().__init__(self.portal)
+
+    @property
+    def live(self) -> Blocking:
+        return Blocking(self.client.live())

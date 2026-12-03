@@ -208,7 +208,7 @@ async fn the_web_tools_answer_the_boxs_host_and_every_call_is_observed() {
         panic!("{calls:?}");
     };
     assert_eq!(request.query, "nvidia");
-    assert_eq!(found.as_of, "2025-03-01T23:59:59Z");
+    assert_eq!(found.as_of.as_deref(), Some("2025-03-01T23:59:59Z"));
     assert_eq!(
         found.results[0].published_at.as_deref(),
         Some("2025-02-26T00:00:00Z")

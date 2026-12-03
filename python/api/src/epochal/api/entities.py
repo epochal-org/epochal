@@ -1,5 +1,5 @@
 """The typed layout of each public entity type's ``properties``, from
-:attr:`epochal.api.time_portal.Entity.typed`. Every enum is open: a value this version
+:attr:`epochal.api.web.Entity.typed`. Every enum is open: a value this version
 doesn't name reads as the ``str`` sent.
 
 Generated from spec/entities.json by python/scripts/entities.py; edit that script, then run it.
@@ -181,7 +181,7 @@ class CryptoDay:
     change_pct: float | None
     """`change` as a percentage of `previous_close`. `null` without a previous day."""
     partial: bool
-    """Whether the day is still in progress at the instant."""
+    """Whether the day's last bar is not yet published at the instant."""
     through: dt.datetime
     """The start of the last minute the day includes."""
 
@@ -231,10 +231,9 @@ class CryptoPriceOnDate:
     """The UTC day of the requested `date`, clipped to the instant."""
 
     requested_date: dt.date
-    """The `date` the URL asked for."""
+    """The URL's `date`, or the day containing the instant when `date` is later than it."""
     date: dt.date
-    """The UTC day returned. This is `requested_date`, or the day that contains the instant when
-    that day is earlier."""
+    """The UTC day returned, the same as `requested_date`."""
     open: float
     """The price at the start of the day's first bar."""
     high: float
@@ -258,7 +257,7 @@ class CryptoPriceOnDate:
     change_pct: float | None
     """`change` as a percentage of `previous_close`. `null` without a previous day."""
     partial: bool
-    """Whether the day is still in progress at the instant."""
+    """Whether the day's last bar is not yet published at the instant."""
     through: dt.datetime
     """The start of the last minute the day includes."""
 
@@ -386,6 +385,35 @@ class Currency(_Open):
     TWD = "TWD"
     LKR = "LKR"
     ISK = "ISK"
+
+
+@dataclass(frozen=True, slots=True)
+class DailyBar:
+    """One day's prices."""
+
+    date: dt.date
+    """The day."""
+    open: float
+    """The first price."""
+    high: float
+    """The highest price."""
+    low: float
+    """The lowest price."""
+    close: float
+    """The last price."""
+    volume: int | None
+    """Units traded. `null` when it is not available."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> DailyBar:
+        return cls(
+            date=dt.date.fromisoformat(j["date"]),
+            open=_float(j["open"]),
+            high=_float(j["high"]),
+            low=_float(j["low"]),
+            close=_float(j["close"]),
+            volume=_opt(_uint, j.get("volume")),
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -540,6 +568,32 @@ class GeoPoint:
         )
 
 
+@dataclass(frozen=True, slots=True)
+class IntradayBar:
+    """The prices of a span that starts at an instant, such as five minutes."""
+
+    time: dt.datetime
+    """The start of the span."""
+    open: float
+    """The first price."""
+    high: float
+    """The highest price."""
+    low: float
+    """The lowest price."""
+    close: float
+    """The last price."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> IntradayBar:
+        return cls(
+            time=_wire.parse_instant(j["time"]),
+            open=_float(j["open"]),
+            high=_float(j["high"]),
+            low=_float(j["low"]),
+            close=_float(j["close"]),
+        )
+
+
 class LanguageProficiency(_Open):
     """How well a person speaks a language, from the profile's five levels."""
 
@@ -548,6 +602,116 @@ class LanguageProficiency(_Open):
     PROFESSIONAL_WORKING = "professional_working"
     FULL_PROFESSIONAL = "full_professional"
     NATIVE_OR_BILINGUAL = "native_or_bilingual"
+
+
+@dataclass(frozen=True, slots=True)
+class OfferingDateFact:
+    """A date fact of an offering, with when it became public."""
+
+    value: dt.date
+    """The date."""
+    public_at: dt.datetime
+    """When this fact became public; for a fact from a filing, this is the filing's `public_at`."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> OfferingDateFact:
+        return cls(
+            value=dt.date.fromisoformat(j["value"]),
+            public_at=_wire.parse_instant(j["public_at"]),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class OfferingPriceFact:
+    """A price per share, with when it became public."""
+
+    value: float
+    """The price."""
+    currency: str
+    """The currency, such as `USD`."""
+    public_at: dt.datetime
+    """When this fact became public; for a fact from a filing, this is the filing's `public_at`."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> OfferingPriceFact:
+        return cls(
+            value=_float(j["value"]),
+            currency=_str(j["currency"]),
+            public_at=_wire.parse_instant(j["public_at"]),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class OfferingRangeFact:
+    """A price range per share, with when it became public."""
+
+    low: float
+    """The low end."""
+    high: float
+    """The high end."""
+    currency: str
+    """The currency, such as `USD`."""
+    public_at: dt.datetime
+    """When this fact became public; for a fact from a filing, this is the filing's `public_at`."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> OfferingRangeFact:
+        return cls(
+            low=_float(j["low"]),
+            high=_float(j["high"]),
+            currency=_str(j["currency"]),
+            public_at=_wire.parse_instant(j["public_at"]),
+        )
+
+
+class OfferingStatus(_Open):
+    """Where an offering stands.
+
+    - `filed`: The registration statement is public.
+    - `range_set`: A price range is public.
+    - `priced`: The offer price is public.
+    - `postponed`: The listing was put off.
+    - `withdrawn`: The registration was withdrawn."""
+
+    FILED = "filed"
+    RANGE_SET = "range_set"
+    PRICED = "priced"
+    POSTPONED = "postponed"
+    WITHDRAWN = "withdrawn"
+
+
+@dataclass(frozen=True, slots=True)
+class OfferingStatusFact:
+    """An offering's status, with when it became public."""
+
+    value: OfferingStatus | str
+    """The status."""
+    public_at: dt.datetime
+    """When this fact became public; for a fact from a filing, this is the filing's `public_at`."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> OfferingStatusFact:
+        return cls(
+            value=OfferingStatus.read(j["value"]),
+            public_at=_wire.parse_instant(j["public_at"]),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class OfferingTextFact:
+    """A text fact of an offering, with when it became public."""
+
+    value: str
+    """The value."""
+    public_at: dt.datetime
+    """When this fact became public; for a fact from a filing, this is the filing's `public_at`."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> OfferingTextFact:
+        return cls(
+            value=_str(j["value"]),
+            public_at=_wire.parse_instant(j["public_at"]),
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -861,6 +1025,18 @@ class Precipitation:
         )
 
 
+class PriceBasis(_Open):
+    """How prices are adjusted for corporate actions visible at the time asked.
+
+    - `raw`: As traded.
+    - `split_adjusted`: Adjusted for splits.
+    - `adjusted`: Adjusted for splits and dividends."""
+
+    RAW = "raw"
+    SPLIT_ADJUSTED = "split_adjusted"
+    ADJUSTED = "adjusted"
+
+
 @dataclass(frozen=True, slots=True)
 class PriceChart:
     """Prices, oldest first. The field that holds the chart says what span it covers and how often."""
@@ -926,6 +1102,1539 @@ class RevenueRange:
         )
 
 
+class SecurityType(_Open):
+    """The kind of security.
+
+    - `common_stock`: Common stock.
+    - `adr`: An American depositary receipt.
+    - `preferred`: Preferred stock.
+    - `etf`: An exchange-traded fund."""
+
+    COMMON_STOCK = "common_stock"
+    ADR = "adr"
+    PREFERRED = "preferred"
+    ETF = "etf"
+
+
+class Sport(_Open):
+    """A sport."""
+
+    BASKETBALL = "basketball"
+    FOOTBALL = "football"
+    BASEBALL = "baseball"
+    HOCKEY = "hockey"
+    SOCCER = "soccer"
+    AUSTRALIAN_FOOTBALL = "australian_football"
+    RUGBY_LEAGUE = "rugby_league"
+    LACROSSE = "lacrosse"
+    TENNIS = "tennis"
+    GOLF = "golf"
+    MMA = "mma"
+    RACING = "racing"
+
+
+@dataclass(frozen=True, slots=True)
+class SportsAthlete:
+    """An athlete at the time asked."""
+
+    name: str
+    """The athlete's name."""
+    team: EntityRef | None
+    """The team the athlete is on. `null` when none is held, and in an individual sport."""
+    position: str | None
+    """The position, such as `G`. `null` when unknown."""
+    jersey: str | None
+    """The jersey number as written. `null` when unknown."""
+    injury: SportsInjury | None
+    """The athlete's injury note at the time asked. Left out when none."""
+    seasons: list[SportsAthleteSeason]
+    """The athlete's season lines held at the time asked, newest season first: one per stat group
+    and team, split by team after a trade. Left out when none."""
+    box_scores: SportsAthleteLines | None
+    """The athlete's box-score lines in the `from`/`to` the URL asked for. `null` without them."""
+    events: SportsGames | None
+    """An individual sport's athlete's events in the `from`/`to` the URL asked for; without them,
+    or when a range holding the day asked has none, its last three started by the time asked
+    and its next scheduled one. `null` when it has none within a year, and in a team sport."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> SportsAthlete:
+        return cls(
+            name=_str(j["name"]),
+            team=_opt(EntityRef.from_json, j.get("team")),
+            position=_opt(_str, j.get("position")),
+            jersey=_opt(_str, j.get("jersey")),
+            injury=_opt(SportsInjury.from_json, j.get("injury")),
+            seasons=_list(SportsAthleteSeason.from_json, j.get("seasons", [])),
+            box_scores=_opt(SportsAthleteLines.from_json, j.get("box_scores")),
+            events=_opt(SportsGames.from_json, j.get("events")),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class SportsAthleteLine:
+    """One athlete's statistics in one game."""
+
+    game_id: str
+    """The game page's URL."""
+    date: dt.date
+    """The game's scoreboard date."""
+    team: EntityRef
+    """The team the athlete played for."""
+    stats: list[SportsStat]
+    """The line, as in the game's box score."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> SportsAthleteLine:
+        return cls(
+            game_id=_str(j["game_id"]),
+            date=dt.date.fromisoformat(j["date"]),
+            team=EntityRef.from_json(j["team"]),
+            stats=_list(SportsStat.from_json, j.get("stats", [])),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class SportsAthleteLines:
+    """An athlete's box-score lines over a date range, oldest first."""
+
+    lines: list[SportsAthleteLine]
+    """The lines. Empty on a range the athlete did not play in."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> SportsAthleteLines:
+        return cls(
+            lines=_list(SportsAthleteLine.from_json, j.get("lines", [])),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class SportsAthleteSeason:
+    """One athlete's headline statistics for one season, stat group and team."""
+
+    season: SportsSeason
+    """The season."""
+    team: EntityRef | None
+    """The team the figures are for. `null` for the athlete's total over every team of the season."""
+    group: str
+    """The league's stat group, such as `averages`, `totals`, `passing` or `goaltender`."""
+    stats: list[SportsStat]
+    """The headline statistics of the group, as the league's season table lists them."""
+    as_of: dt.date | None
+    """The date these figures were published: a finished season's last game, or the latest update for the
+    season in progress. `null` when unknown."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> SportsAthleteSeason:
+        return cls(
+            season=SportsSeason.from_json(j["season"]),
+            team=_opt(EntityRef.from_json, j.get("team")),
+            group=_str(j["group"]),
+            stats=_list(SportsStat.from_json, j.get("stats", [])),
+            as_of=_opt(dt.date.fromisoformat, j.get("as_of")),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class SportsBoxLine:
+    """One athlete's statistics in a game."""
+
+    team: EntityRef
+    """The athlete's team."""
+    athlete: EntityRef
+    """The athlete."""
+    group: SportsStatGroup | str | None
+    """The statistics group. `null` when the sport has none."""
+    stats: list[SportsStat]
+    """The line. Empty for a player who did not play."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> SportsBoxLine:
+        return cls(
+            team=EntityRef.from_json(j["team"]),
+            athlete=EntityRef.from_json(j["athlete"]),
+            group=_opt(SportsStatGroup.read, j.get("group")),
+            stats=_list(SportsStat.from_json, j.get("stats", [])),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class SportsEntrant:
+    """One athlete of an individual event."""
+
+    athlete: EntityRef
+    """The athlete; `id` is `null` for a doubles pair."""
+    place: int | None
+    """The finishing place once final: 1 for the winner; a race's classified position; a golfer's
+    place, shared on a tie. `null` where the sport does not rank."""
+    to_par: int | None
+    """A golfer's score to par: `-25`, or `0` for even. `null` outside stroke play."""
+    periods: list[float | None]
+    """Each period's score: a tennis set's games, a golf round to par. `null` for a period not played."""
+    winner: bool | None
+    """Whether the athlete won. `null` until the event is final."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> SportsEntrant:
+        return cls(
+            athlete=EntityRef.from_json(j["athlete"]),
+            place=_opt(_uint, j.get("place")),
+            to_par=_opt(_int, j.get("to_par")),
+            periods=_list(lambda v: _opt(_float, v), j.get("periods", [])),
+            winner=_opt(_bool, j.get("winner")),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class SportsGame:
+    """A game as it stood at the time asked."""
+
+    id: str
+    """The game's page URL, `https://world.epochal.com/sports/<league>/games/<game>`."""
+    date: dt.date
+    """The scoreboard date."""
+    season_type: SportsSeasonType | str | None
+    """Whether the game is in the preseason, the regular season or the postseason. `null` for a
+    league that does not have one, such as soccer."""
+    start: dt.datetime | None
+    """When the game starts. `null` when the time is not set."""
+    status: SportsGameStatus | str
+    """Where the game stands at the time asked."""
+    status_detail: str | None
+    """The clock or result, such as `8:27 - 1st Quarter` or `Final/OT`. `null` when none."""
+    venue: str | None
+    """The venue as captured. `null` when unknown."""
+    notes: list[str]
+    """Notes such as `World Series - Game 4`."""
+    neutral_site: bool | None
+    """Whether the game is at a neutral site. `null` when unknown."""
+    sides: list[SportsSide]
+    """Both sides, home first. Empty in an individual sport."""
+    entrants: list[SportsEntrant]
+    """The athletes of an individual event, best placed first. Empty in a team sport."""
+    period: int | None
+    """The last period played (a set, round or lap) of an individual event. `null` in a team sport
+    or before play."""
+    method: str | None
+    """How a bout ended, such as `KO/TKO: Punches`. `null` outside combat sports or before the result."""
+    name: str | None
+    """The tournament, Grand Prix or fight card of an individual event. `null` in a team sport."""
+    end_date: dt.date | None
+    """The last scheduled day of an event over several days; `date` is its first. `null` otherwise."""
+    season: SportsSeason
+    """The season the game belongs to."""
+    periods: list[SportsPeriodScores]
+    """Each side's score in each period. Empty before play."""
+    box_score: list[SportsBoxLine]
+    """Per-athlete statistics, by team, group, then order of play. Empty until available."""
+    key_events: list[SportsKeyEvent]
+    """Goals, cards and other key moments, in order. Empty where there are none."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> SportsGame:
+        return cls(
+            id=_str(j["id"]),
+            date=dt.date.fromisoformat(j["date"]),
+            season_type=_opt(SportsSeasonType.read, j.get("season_type")),
+            start=_opt(_wire.parse_instant, j.get("start")),
+            status=SportsGameStatus.read(j["status"]),
+            status_detail=_opt(_str, j.get("status_detail")),
+            venue=_opt(_str, j.get("venue")),
+            notes=_list(_str, j.get("notes", [])),
+            neutral_site=_opt(_bool, j.get("neutral_site")),
+            sides=_list(SportsSide.from_json, j.get("sides", [])),
+            entrants=_list(SportsEntrant.from_json, j.get("entrants", [])),
+            period=_opt(_uint, j.get("period")),
+            method=_opt(_str, j.get("method")),
+            name=_opt(_str, j.get("name")),
+            end_date=_opt(dt.date.fromisoformat, j.get("end_date")),
+            season=SportsSeason.from_json(j["season"]),
+            periods=_list(SportsPeriodScores.from_json, j.get("periods", [])),
+            box_score=_list(SportsBoxLine.from_json, j.get("box_score", [])),
+            key_events=_list(SportsKeyEvent.from_json, j.get("key_events", [])),
+        )
+
+
+class SportsGameStatus(_Open):
+    """Where a game stands."""
+
+    SCHEDULED = "scheduled"
+    IN_PROGRESS = "in_progress"
+    FINAL = "final"
+    POSTPONED = "postponed"
+    CANCELED = "canceled"
+    SUSPENDED = "suspended"
+
+
+@dataclass(frozen=True, slots=True)
+class SportsGameSummary:
+    """A game in a list."""
+
+    id: str
+    """The game's page URL, `https://world.epochal.com/sports/<league>/games/<game>`."""
+    date: dt.date
+    """The scoreboard date."""
+    season_type: SportsSeasonType | str | None
+    """Whether the game is in the preseason, the regular season or the postseason. `null` for a
+    league that does not have one, such as soccer."""
+    start: dt.datetime | None
+    """When the game starts. `null` when the time is not set."""
+    status: SportsGameStatus | str
+    """Where the game stands at the time asked."""
+    status_detail: str | None
+    """The clock or result, such as `8:27 - 1st Quarter` or `Final/OT`. `null` when none."""
+    venue: str | None
+    """The venue as captured. `null` when unknown."""
+    notes: list[str]
+    """Notes such as `World Series - Game 4`."""
+    neutral_site: bool | None
+    """Whether the game is at a neutral site. `null` when unknown."""
+    sides: list[SportsSide]
+    """Both sides, home first. Empty in an individual sport."""
+    entrants: list[SportsEntrant]
+    """The athletes of an individual event, best placed first. Empty in a team sport."""
+    period: int | None
+    """The last period played (a set, round or lap) of an individual event. `null` in a team sport
+    or before play."""
+    method: str | None
+    """How a bout ended, such as `KO/TKO: Punches`. `null` outside combat sports or before the result."""
+    name: str | None
+    """The tournament, Grand Prix or fight card of an individual event. `null` in a team sport."""
+    end_date: dt.date | None
+    """The last scheduled day of an event over several days; `date` is its first. `null` otherwise."""
+    season: SportsSeason | None
+    """The season the game belongs to. Absent in a payload stored before the field existed."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> SportsGameSummary:
+        return cls(
+            id=_str(j["id"]),
+            date=dt.date.fromisoformat(j["date"]),
+            season_type=_opt(SportsSeasonType.read, j.get("season_type")),
+            start=_opt(_wire.parse_instant, j.get("start")),
+            status=SportsGameStatus.read(j["status"]),
+            status_detail=_opt(_str, j.get("status_detail")),
+            venue=_opt(_str, j.get("venue")),
+            notes=_list(_str, j.get("notes", [])),
+            neutral_site=_opt(_bool, j.get("neutral_site")),
+            sides=_list(SportsSide.from_json, j.get("sides", [])),
+            entrants=_list(SportsEntrant.from_json, j.get("entrants", [])),
+            period=_opt(_uint, j.get("period")),
+            method=_opt(_str, j.get("method")),
+            name=_opt(_str, j.get("name")),
+            end_date=_opt(dt.date.fromisoformat, j.get("end_date")),
+            season=_opt(SportsSeason.from_json, j.get("season")),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class SportsGames:
+    """The games of a scoreboard date range, oldest first, in dates of the league's local time zone."""
+
+    games: list[SportsGameSummary]
+    """The games, by start time. Empty on a range with none."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> SportsGames:
+        return cls(
+            games=_list(SportsGameSummary.from_json, j.get("games", [])),
+        )
+
+
+class SportsHomeAway(_Open):
+    """Whether a side plays at home."""
+
+    HOME = "home"
+    AWAY = "away"
+
+
+@dataclass(frozen=True, slots=True)
+class SportsInjury:
+    """A player's injury note as the league's injury report published it."""
+
+    athlete: EntityRef
+    """The player; `id` is `null` when the athlete has no page."""
+    position: str | None
+    """The position, such as `G`. `null` when unknown."""
+    status: str
+    """The status as published, such as `Out`, `Day-To-Day` or `Questionable`."""
+    injury: str | None
+    """The injury, such as `Knee`. `null` when none is given."""
+    side: str | None
+    """The side, such as `Left`. `null` when none is given."""
+    detail: str | None
+    """The detail, such as `Sprain`. `null` when none is given."""
+    expected_return: dt.date | None
+    """The expected return date as published, which may be after the time asked. `null` when none."""
+    comment: str | None
+    """The report's short comment. `null` when none."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> SportsInjury:
+        return cls(
+            athlete=EntityRef.from_json(j["athlete"]),
+            position=_opt(_str, j.get("position")),
+            status=_str(j["status"]),
+            injury=_opt(_str, j.get("injury")),
+            side=_opt(_str, j.get("side")),
+            detail=_opt(_str, j.get("detail")),
+            expected_return=_opt(dt.date.fromisoformat, j.get("expected_return")),
+            comment=_opt(_str, j.get("comment")),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class SportsKeyEvent:
+    """A goal, a card or another key moment of a game."""
+
+    kind: SportsKeyEventKind | str
+    """What happened."""
+    label: str
+    """The moment as it is worded in the game, such as `Goal - Header`."""
+    clock: str | None
+    """The game clock, such as `45'+2'`. `null` when none."""
+    team: EntityRef | None
+    """The team it concerns. `null` when none."""
+    athletes: list[EntityRef]
+    """The athletes involved, in order of involvement: the scorer, then the assist, for a goal."""
+    scoring: bool
+    """Whether the moment scored."""
+    own_goal: bool
+    """Whether it was an own goal."""
+    penalty_kick: bool
+    """Whether it was a penalty kick."""
+    shootout: bool
+    """Whether it was in a shootout."""
+    yellow_card: bool
+    """Whether it was a yellow card."""
+    red_card: bool
+    """Whether it was a red card."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> SportsKeyEvent:
+        return cls(
+            kind=SportsKeyEventKind.read(j["kind"]),
+            label=_str(j["label"]),
+            clock=_opt(_str, j.get("clock")),
+            team=_opt(EntityRef.from_json, j.get("team")),
+            athletes=_list(EntityRef.from_json, j.get("athletes", [])),
+            scoring=_bool(j["scoring"]),
+            own_goal=_bool(j["own_goal"]),
+            penalty_kick=_bool(j["penalty_kick"]),
+            shootout=_bool(j["shootout"]),
+            yellow_card=_bool(j["yellow_card"]),
+            red_card=_bool(j["red_card"]),
+        )
+
+
+class SportsKeyEventKind(_Open):
+    """What happened at a key moment of a game."""
+
+    GOAL = "goal"
+    GOAL_HEADER = "goal_header"
+    GOAL_VOLLEY = "goal_volley"
+    GOAL_FREE_KICK = "goal_free_kick"
+    OWN_GOAL = "own_goal"
+    PENALTY_SCORED = "penalty_scored"
+    PENALTY_SAVED = "penalty_saved"
+    PENALTY_MISSED = "penalty_missed"
+    PENALTY_HIT_WOODWORK = "penalty_hit_woodwork"
+    YELLOW_CARD = "yellow_card"
+    RED_CARD = "red_card"
+    SUBSTITUTION = "substitution"
+    KICKOFF = "kickoff"
+    HALFTIME = "halftime"
+    START_2ND_HALF = "start_2nd_half"
+    END_REGULAR_TIME = "end_regular_time"
+    END_MATCH = "end_match"
+    START_SHOOTOUT = "start_shootout"
+    START_DELAY = "start_delay"
+    END_DELAY = "end_delay"
+    VAR_GOAL_AWARDED = "var_goal_awarded"
+    VAR_GOAL_NOT_AWARDED = "var_goal_not_awarded"
+    VAR_PENALTY_AWARDED = "var_penalty_awarded"
+    VAR_PENALTY_NOT_AWARDED = "var_penalty_not_awarded"
+    VAR_RED_CARD_UPGRADE = "var_red_card_upgrade"
+
+
+@dataclass(frozen=True, slots=True)
+class SportsLeader:
+    """One athlete's place in a statistic."""
+
+    rank: int
+    """The place, 1 for the leader."""
+    athlete: EntityRef
+    """The athlete."""
+    team: EntityRef | None
+    """The athlete's team at the time asked. `null` when the roster does not name one."""
+    value: float | None
+    """The figure as a number. A percentage is on a 0 to 100 scale."""
+    text: str
+    """The figure as shown: a percentage ends in `%`, a whole total has no decimals, and any other
+    figure is shown as is, such as `29.8`."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> SportsLeader:
+        return cls(
+            rank=_uint(j["rank"]),
+            athlete=EntityRef.from_json(j["athlete"]),
+            team=_opt(EntityRef.from_json, j.get("team")),
+            value=_opt(_float, j.get("value")),
+            text=_str(j["text"]),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class SportsLeaderStat:
+    """One statistic and the athletes who lead it."""
+
+    stat: str
+    """The statistic in snake_case, such as `points`, `home_runs` or `passing_yards`."""
+    leaders: list[SportsLeader]
+    """The leaders, best first, at most 25."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> SportsLeaderStat:
+        return cls(
+            stat=_str(j["stat"]),
+            leaders=_list(SportsLeader.from_json, j.get("leaders", [])),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class SportsLeaders:
+    """A season's statistical leaders, in the parts of the season they are listed for."""
+
+    season: SportsSeason
+    """The season of the leaders."""
+    groups: list[SportsLeadersGroup]
+    """One group per part of the season, preseason first."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> SportsLeaders:
+        return cls(
+            season=SportsSeason.from_json(j["season"]),
+            groups=_list(SportsLeadersGroup.from_json, j.get("groups", [])),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class SportsLeadersGroup:
+    """The leaders of one part of a season."""
+
+    season_type: SportsSeasonType | str | None
+    """The part of the season. `null` for a league that does not have one, such as soccer."""
+    stats: list[SportsLeaderStat]
+    """Each statistic's leaders, by statistic name."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> SportsLeadersGroup:
+        return cls(
+            season_type=_opt(SportsSeasonType.read, j.get("season_type")),
+            stats=_list(SportsLeaderStat.from_json, j.get("stats", [])),
+        )
+
+
+class SportsPage(_Open):
+    """Which page of the league a response is; it says which of `game`, `team` and `athlete` is filled.
+
+    - `league`: The league itself.
+    - `game`: A `/games/<id>` page.
+    - `team`: A `/teams/<id>` page.
+    - `athlete`: An `/athletes/<id>` page."""
+
+    LEAGUE = "league"
+    GAME = "game"
+    TEAM = "team"
+    ATHLETE = "athlete"
+
+
+@dataclass(frozen=True, slots=True)
+class SportsPeriodScores:
+    """One side's score in each period."""
+
+    team: EntityRef
+    """The team."""
+    scores: list[int]
+    """The score of each period so far, in order."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> SportsPeriodScores:
+        return cls(
+            team=EntityRef.from_json(j["team"]),
+            scores=_list(_uint, j.get("scores", [])),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class SportsProperties:
+    """What we hold for a sports league, as of the time asked. A game, team or athlete page is the
+    league with that page's block filled, and `page` says which. `games` and `standings` are `null`
+    unless the URL asks for them; a bare league URL carries the current standings and games."""
+
+    page: SportsPage | str
+    """Which page this is."""
+    name: str
+    """The league's name, such as `Premier League`."""
+    sport: Sport | str
+    """The sport."""
+    country_code: str | None
+    """ISO 3166-1 alpha-2 country code of the league. `null` for an international competition."""
+    season: SportsSeason | None
+    """The season in progress at the time asked, or the newest one before it. `null` when none."""
+    latest_game_day: dt.date | None
+    """The newest scoreboard date on or before the time asked with a game started by then, of the last seven game days. `null` when none."""
+    next_game_day: dt.date | None
+    """The first scoreboard date with a game still to play at the time asked. `null` when none."""
+    games: SportsGames | None
+    """The games of the `date` or `from`/`to` the URL asked for; on a bare league URL, those of
+    `latest_game_day`. `null` otherwise."""
+    standings: SportsStandings | None
+    """The table of the season the URL asked for, or the current one. `null` with `date` or a range."""
+    leaders: SportsLeaders | None
+    """The season's statistical leaders, as of the time asked. The season is the one the URL
+    asked for, or the current one. `null` when there are none, and with `date` or a range."""
+    game: SportsGame | None
+    """The game of a `/games/<id>` page. `null` on every other page."""
+    team: SportsTeam | None
+    """The team of a `/teams/<id>` page. `null` on every other page."""
+    athlete: SportsAthlete | None
+    """The athlete of an `/athletes/<id>` page. `null` on every other page."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> SportsProperties:
+        return cls(
+            page=SportsPage.read(j["page"]),
+            name=_str(j["name"]),
+            sport=Sport.read(j["sport"]),
+            country_code=_opt(_str, j.get("country_code")),
+            season=_opt(SportsSeason.from_json, j.get("season")),
+            latest_game_day=_opt(dt.date.fromisoformat, j.get("latest_game_day")),
+            next_game_day=_opt(dt.date.fromisoformat, j.get("next_game_day")),
+            games=_opt(SportsGames.from_json, j.get("games")),
+            standings=_opt(SportsStandings.from_json, j.get("standings")),
+            leaders=_opt(SportsLeaders.from_json, j.get("leaders")),
+            game=_opt(SportsGame.from_json, j.get("game")),
+            team=_opt(SportsTeam.from_json, j.get("team")),
+            athlete=_opt(SportsAthlete.from_json, j.get("athlete")),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class SportsRecord:
+    """A team's line in the newest table at the time asked."""
+
+    season: SportsSeason
+    """The season of the table."""
+    wins: int | None
+    """Games won. `null` when not known."""
+    losses: int | None
+    """Games lost. `null` when not known."""
+    stats: list[SportsStat]
+    """The table's other columns."""
+    group: str | None
+    """The table group the team sits in, such as a conference. Left out when the table has none."""
+    rank: int | None
+    """The team's place in its group (1 is first), by the table's rank. Left out when it has
+    none."""
+    group_size: int | None
+    """How many teams the group lists. Left out with `rank`."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> SportsRecord:
+        return cls(
+            season=SportsSeason.from_json(j["season"]),
+            wins=_opt(_uint, j.get("wins")),
+            losses=_opt(_uint, j.get("losses")),
+            stats=_list(SportsStat.from_json, j.get("stats", [])),
+            group=_opt(_str, j.get("group")),
+            rank=_opt(_uint, j.get("rank")),
+            group_size=_opt(_uint, j.get("group_size")),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class SportsRosterEntry:
+    """A player on a team's roster."""
+
+    athlete: EntityRef
+    """The player; `id` is `null` when the athlete has no page."""
+    position: str | None
+    """The position, such as `G`. `null` when unknown."""
+    jersey: str | None
+    """The jersey number as written (`00` differs from `0`). `null` when unknown."""
+    status: SportsRosterStatus | str | None
+    """The player's roster status. `null` when unknown."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> SportsRosterEntry:
+        return cls(
+            athlete=EntityRef.from_json(j["athlete"]),
+            position=_opt(_str, j.get("position")),
+            jersey=_opt(_str, j.get("jersey")),
+            status=_opt(SportsRosterStatus.read, j.get("status")),
+        )
+
+
+class SportsRosterStatus(_Open):
+    """A player's roster status."""
+
+    ACTIVE = "active"
+    PRACTICE_SQUAD = "practice_squad"
+    DAY_TO_DAY = "day_to_day"
+    FREE_AGENT = "free_agent"
+
+
+@dataclass(frozen=True, slots=True)
+class SportsSeason:
+    """A season, named by the year it starts in."""
+
+    label: str
+    """How the league writes the season: `2026-27` for one that spans years, `2026` for one that does not."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> SportsSeason:
+        return cls(
+            label=_str(j["label"]),
+        )
+
+
+class SportsSeasonType(_Open):
+    """Which part of its season a game belongs to."""
+
+    PRESEASON = "preseason"
+    REGULAR = "regular"
+    POSTSEASON = "postseason"
+
+
+@dataclass(frozen=True, slots=True)
+class SportsSide:
+    """One side of a game."""
+
+    team: EntityRef
+    """The team."""
+    home_away: SportsHomeAway | str | None
+    """`null` at a neutral site or when not known."""
+    score: int | None
+    """The score at the time asked. `null` before play."""
+    winner: bool | None
+    """Whether the side won. `null` until the game is final."""
+    periods: list[int]
+    """The score of each period so far, in order. Empty before play or when there are none."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> SportsSide:
+        return cls(
+            team=EntityRef.from_json(j["team"]),
+            home_away=_opt(SportsHomeAway.read, j.get("home_away")),
+            score=_opt(_uint, j.get("score")),
+            winner=_opt(_bool, j.get("winner")),
+            periods=_list(_uint, j.get("periods", [])),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class SportsStandings:
+    """A season's table, in groups such as conferences."""
+
+    season: SportsSeason
+    """The season of the table."""
+    groups: list[SportsStandingsGroup]
+    """The groups of the table. One group, named `null`, when the league has no split."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> SportsStandings:
+        return cls(
+            season=SportsSeason.from_json(j["season"]),
+            groups=_list(SportsStandingsGroup.from_json, j.get("groups", [])),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class SportsStandingsGroup:
+    """A group of a table."""
+
+    name: str | None
+    """The group's name, such as `Western Conference` or `Driver Standings`. `null` when unnamed."""
+    rows: list[SportsStandingsRow]
+    """The rows, by rank where the sport gives one, else by wins."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> SportsStandingsGroup:
+        return cls(
+            name=_opt(_str, j.get("name")),
+            rows=_list(SportsStandingsRow.from_json, j.get("rows", [])),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class SportsStandingsRow:
+    """One team's or athlete's line in a table."""
+
+    team: EntityRef | None
+    """The team. `null` on an athlete's row."""
+    athlete: EntityRef | None
+    """The athlete of an individual sport's row, such as a Formula 1 driver. `null` on a team's row."""
+    wins: int | None
+    """Games won. `null` when not known."""
+    losses: int | None
+    """Games lost. `null` when not known."""
+    stats: list[SportsStat]
+    """The table's other columns, such as `streak` or `points`."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> SportsStandingsRow:
+        return cls(
+            team=_opt(EntityRef.from_json, j.get("team")),
+            athlete=_opt(EntityRef.from_json, j.get("athlete")),
+            wins=_opt(_uint, j.get("wins")),
+            losses=_opt(_uint, j.get("losses")),
+            stats=_list(SportsStat.from_json, j.get("stats", [])),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class SportsStat:
+    """One statistic: a table column or a box-score figure, named the same way in every sport."""
+
+    name: SportsStatName | str
+    """The statistic, such as `field_goals_made` or `streak`."""
+    value: float | None
+    """The value as a number. `null` when the figure is not a number, such as `L1`, `19-4` or `-`."""
+    text: str | None
+    """The figure as shown, such as `+97`, `16:11`, `L1` or `19-4`. `null` only when there is
+    none."""
+    unit: SportsStatUnit | str | None
+    """The unit of `value`. `null` for a count or a unitless number."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> SportsStat:
+        return cls(
+            name=SportsStatName.read(j["name"]),
+            value=_opt(_float, j.get("value")),
+            text=_opt(_str, j.get("text")),
+            unit=_opt(SportsStatUnit.read, j.get("unit")),
+        )
+
+
+class SportsStatGroup(_Open):
+    """A group of box-score statistics."""
+
+    PASSING = "passing"
+    RUSHING = "rushing"
+    RECEIVING = "receiving"
+    DEFENSIVE = "defensive"
+    FUMBLES = "fumbles"
+    INTERCEPTIONS = "interceptions"
+    KICK_RETURNS = "kick_returns"
+    PUNT_RETURNS = "punt_returns"
+    KICKING = "kicking"
+    PUNTING = "punting"
+    BATTING = "batting"
+    PITCHING = "pitching"
+    FORWARDS = "forwards"
+    DEFENSES = "defenses"
+    GOALIES = "goalies"
+    GENERAL = "general"
+
+
+class SportsStatName(_Open):
+    """A statistic's snake_case name, such as `field_goals_made` or `streak`."""
+
+    ADJ_QBR = "adj_qbr"
+    ADVANCED = "advanced"
+    APPEARANCES = "appearances"
+    ASSISTS = "assists"
+    AT_BATS = "at_bats"
+    AVG = "avg"
+    AVG_POINTS_AGAINST = "avg_points_against"
+    AVG_POINTS_FOR = "avg_points_for"
+    AWAY = "away"
+    BEHINDS = "behinds"
+    BLOCKED_SHOTS = "blocked_shots"
+    BLOCKS = "blocks"
+    BONUS_POINTS = "bonus_points"
+    BONUS_POINTS_LOSING = "bonus_points_losing"
+    BONUS_POINTS_TRY = "bonus_points_try"
+    BOUNCES = "bounces"
+    CENTRE_CLEARANCES = "centre_clearances"
+    CHAMPIONSHIP_PTS = "championship_pts"
+    CLANGERS = "clangers"
+    CLEAN_BREAKS = "clean_breaks"
+    CLINCHER = "clincher"
+    COMPLETIONS = "completions"
+    CONTESTED_MARKS = "contested_marks"
+    CONTESTED_POSSESSIONS = "contested_possessions"
+    CONVERSION_GOALS = "conversion_goals"
+    DEDUCTIONS = "deductions"
+    DEFENSIVE_REBOUNDS = "defensive_rebounds"
+    DEFENSIVE_TOUCHDOWNS = "defensive_touchdowns"
+    DIFFERENTIAL = "differential"
+    DISPOSAL_EFFICIENCY = "disposal_efficiency"
+    DISPOSALS = "disposals"
+    DIVISION_GAMES_BEHIND = "division_games_behind"
+    DIVISION_LOSSES = "division_losses"
+    DIVISION_PERCENT = "division_percent"
+    DIVISION_RECORD = "division_record"
+    DIVISION_TIED = "division_tied"
+    DIVISION_TIES = "division_ties"
+    DIVISION_WIN_PERCENT = "division_win_percent"
+    DIVISION_WINS = "division_wins"
+    DROP_GOALS_CONVERTED = "drop_goals_converted"
+    EARNED_RUNS = "earned_runs"
+    ERA = "era"
+    EVEN_STRENGTH_SAVES = "even_strength_saves"
+    EVEN_STRENGTH_TIME_ON_ICE = "even_strength_time_on_ice"
+    EXTRA_POINTS_ATTEMPTED = "extra_points_attempted"
+    EXTRA_POINTS_MADE = "extra_points_made"
+    FACEOFF_PERCENT = "faceoff_percent"
+    FACEOFFS_LOST = "faceoffs_lost"
+    FACEOFFS_WON = "faceoffs_won"
+    FIELD_GOAL_PCT = "field_goal_pct"
+    FIELD_GOALS_ATTEMPTED = "field_goals_attempted"
+    FIELD_GOALS_MADE = "field_goals_made"
+    FORM = "form"
+    FOULS = "fouls"
+    FOULS_COMMITTED = "fouls_committed"
+    FOULS_SUFFERED = "fouls_suffered"
+    FREE_THROWS_ATTEMPTED = "free_throws_attempted"
+    FREE_THROWS_MADE = "free_throws_made"
+    FREES_AGAINST = "frees_against"
+    FREES_FOR = "frees_for"
+    FUMBLES = "fumbles"
+    FUMBLES_LOST = "fumbles_lost"
+    FUMBLES_RECOVERED = "fumbles_recovered"
+    GAMES_AHEAD = "games_ahead"
+    GAMES_BEHIND = "games_behind"
+    GAMES_BYE = "games_bye"
+    GAMES_DRAWN = "games_drawn"
+    GAMES_LOST = "games_lost"
+    GAMES_PLAYED = "games_played"
+    GAMES_WON = "games_won"
+    GIVEAWAYS = "giveaways"
+    GOAL_ACCURACY = "goal_accuracy"
+    GOAL_ASSISTS = "goal_assists"
+    GOALS = "goals"
+    GOALS_AGAINST = "goals_against"
+    GOALS_CONCEDED = "goals_conceded"
+    GROSS_AVG_PUNT_YARDS = "gross_avg_punt_yards"
+    HANDBALLS = "handballs"
+    HITOUTS = "hitouts"
+    HITS = "hits"
+    HOME = "home"
+    HOME_LOSSES = "home_losses"
+    HOME_RUNS = "home_runs"
+    HOME_TIES = "home_ties"
+    HOME_WINS = "home_wins"
+    HURRIES = "hurries"
+    INNINGS = "innings"
+    INSIDE_FIFTIES = "inside_fifties"
+    INTERCEPTION_TOUCHDOWNS = "interception_touchdowns"
+    INTERCEPTION_YARDS = "interception_yards"
+    INTERCEPTIONS = "interceptions"
+    INTRADIVISION = "intradivision"
+    INTRALEAGUE = "intraleague"
+    KICK_RETURN_TOUCHDOWNS = "kick_return_touchdowns"
+    KICK_RETURN_YARDS = "kick_return_yards"
+    KICK_RETURNS = "kick_returns"
+    KICKS = "kicks"
+    LAST_TEN_GAMES = "last_ten_games"
+    LEAGUE_WIN_PERCENT = "league_win_percent"
+    LINEOUT_WON_STEAL = "lineout_won_steal"
+    LINEOUTS_WON = "lineouts_won"
+    LOCKED_DIV_RANK = "locked_div_rank"
+    LONG_FIELD_GOAL_MADE = "long_field_goal_made"
+    LONG_KICK_RETURN = "long_kick_return"
+    LONG_PUNT = "long_punt"
+    LONG_PUNT_RETURN = "long_punt_return"
+    LONG_RECEPTION = "long_reception"
+    LONG_RUSHING = "long_rushing"
+    LOSSES = "losses"
+    MAGIC_NUMBER_DIVISION = "magic_number_division"
+    MAGIC_NUMBER_WILDCARD = "magic_number_wildcard"
+    MARKS = "marks"
+    MARKS_INSIDE_FIFTY = "marks_inside_fifty"
+    MAULS_TOTAL = "mauls_total"
+    MAULS_WON = "mauls_won"
+    METRES = "metres"
+    MINUTES = "minutes"
+    MISSED_TACKLES = "missed_tackles"
+    OFFENSIVE_REBOUNDS = "offensive_rebounds"
+    OFFLOAD = "offload"
+    OFFSIDES = "offsides"
+    ON_BASE_PCT = "on_base_pct"
+    ONE_PERCENTERS = "one_percenters"
+    OT_LOSSES = "ot_losses"
+    OT_WINS = "ot_wins"
+    OVERALL = "overall"
+    OVERTIME_LOSSES = "overtime_losses"
+    OVERTIME_WINS = "overtime_wins"
+    OWN_GOALS = "own_goals"
+    PASSES = "passes"
+    PASSES_DEFENDED = "passes_defended"
+    PASSING_ATTEMPTS = "passing_attempts"
+    PASSING_TOUCHDOWNS = "passing_touchdowns"
+    PASSING_YARDS = "passing_yards"
+    PENALTIES = "penalties"
+    PENALTIES_CONCEDED = "penalties_conceded"
+    PENALTY_GOALS = "penalty_goals"
+    PENALTY_KILL_PCT = "penalty_kill_pct"
+    PENALTY_MINUTES = "penalty_minutes"
+    PERCENTAGE = "percentage"
+    PITCHES = "pitches"
+    PLAYOFF_PERCENT = "playoff_percent"
+    PLAYOFF_SEED = "playoff_seed"
+    PLUS_MINUS = "plus_minus"
+    POINT_DIFFERENTIAL = "point_differential"
+    POINTS = "points"
+    POINTS_AGAINST = "points_against"
+    POINTS_DIFF = "points_diff"
+    POINTS_DIFFERENCE = "points_difference"
+    POINTS_FOR = "points_for"
+    POSSESSION = "possession"
+    POWER_PLAY_GOALS = "power_play_goals"
+    POWER_PLAY_OPPORTUNITIES = "power_play_opportunities"
+    POWER_PLAY_PCT = "power_play_pct"
+    POWER_PLAY_SAVES = "power_play_saves"
+    POWER_PLAY_TIME_ON_ICE = "power_play_time_on_ice"
+    PPG = "ppg"
+    PUNT_RETURN_TOUCHDOWNS = "punt_return_touchdowns"
+    PUNT_RETURN_YARDS = "punt_return_yards"
+    PUNT_RETURNS = "punt_returns"
+    PUNT_YARDS = "punt_yards"
+    PUNTS = "punts"
+    PUNTS_INSIDE_20 = "punts_inside_20"
+    QB_HITS = "qb_hits"
+    QB_RATING = "qb_rating"
+    RANK = "rank"
+    RANK_CHANGE = "rank_change"
+    RBIS = "rbis"
+    REBOUND_FIFTIES = "rebound_fifties"
+    REBOUNDS = "rebounds"
+    RECEIVING_TARGETS = "receiving_targets"
+    RECEIVING_TOUCHDOWNS = "receiving_touchdowns"
+    RECEIVING_YARDS = "receiving_yards"
+    RECEPTIONS = "receptions"
+    RED_CARDS = "red_cards"
+    REG_LOSSES = "reg_losses"
+    REG_WINS = "reg_wins"
+    ROAD = "road"
+    ROAD_LOSSES = "road_losses"
+    ROAD_TIES = "road_ties"
+    ROAD_WINS = "road_wins"
+    ROT_LOSSES = "rot_losses"
+    ROT_WINS = "rot_wins"
+    RUCKS_TOTAL = "rucks_total"
+    RUCKS_WON = "rucks_won"
+    RUNS = "runs"
+    RUSHING_ATTEMPTS = "rushing_attempts"
+    RUSHING_TOUCHDOWNS = "rushing_touchdowns"
+    RUSHING_YARDS = "rushing_yards"
+    SACK_YARDS_LOST = "sack_yards_lost"
+    SACKS = "sacks"
+    SAVE_PCT = "save_pct"
+    SAVES = "saves"
+    SCORE_INVOLVEMENTS = "score_involvements"
+    SCRUMS_TOTAL = "scrums_total"
+    SCRUMS_WON = "scrums_won"
+    SHIFTS = "shifts"
+    SHOOTOUT_GOALS = "shootout_goals"
+    SHOOTOUT_LOSSES = "shootout_losses"
+    SHOOTOUT_SAVES = "shootout_saves"
+    SHOOTOUT_SHOTS_AGAINST = "shootout_shots_against"
+    SHOOTOUT_WINS = "shootout_wins"
+    SHORT_HANDED_SAVES = "short_handed_saves"
+    SHORT_HANDED_TIME_ON_ICE = "short_handed_time_on_ice"
+    SHOTS_AGAINST = "shots_against"
+    SHOTS_FACED = "shots_faced"
+    SHOTS_MISSED = "shots_missed"
+    SHOTS_ON_TARGET = "shots_on_target"
+    SHOTS_TOTAL = "shots_total"
+    SLUG_AVG = "slug_avg"
+    SOLO_TACKLES = "solo_tackles"
+    STEALS = "steals"
+    STOPPAGE_CLEARANCES = "stoppage_clearances"
+    STREAK = "streak"
+    STRIKEOUTS = "strikeouts"
+    STRIKES = "strikes"
+    SUB_INS = "sub_ins"
+    TACKLES = "tackles"
+    TACKLES_FOR_LOSS = "tackles_for_loss"
+    TACKLES_INSIDE_FIFTY = "tackles_inside_fifty"
+    TAKEAWAYS = "takeaways"
+    TERRITORY = "territory"
+    THREE_POINT_FIELD_GOALS_ATTEMPTED = "three_point_field_goals_attempted"
+    THREE_POINT_FIELD_GOALS_MADE = "three_point_field_goals_made"
+    TIES = "ties"
+    TIME_ON_ICE = "time_on_ice"
+    TIMES_SHORT_HANDED = "times_short_handed"
+    TOTAL_CLEARANCES = "total_clearances"
+    TOTAL_GOALS = "total_goals"
+    TOTAL_KICKING_POINTS = "total_kicking_points"
+    TOTAL_LINEOUTS = "total_lineouts"
+    TOTAL_SHOTS = "total_shots"
+    TOTAL_TACKLES = "total_tackles"
+    TOUCHBACKS = "touchbacks"
+    TRIES = "tries"
+    TRIES_AGAINST = "tries_against"
+    TRIES_DIFFERENCE = "tries_difference"
+    TRIES_FOR = "tries_for"
+    TRY_ASSISTS = "try_assists"
+    TURNOVER_KNOCK_ON = "turnover_knock_on"
+    TURNOVERS = "turnovers"
+    UNCONTESTED_MARKS = "uncontested_marks"
+    UNCONTESTED_POSSESSIONS = "uncontested_possessions"
+    VS_AP_TOP_25 = "vs_ap_top_25"
+    VS_CONF = "vs_conf"
+    VS_DIV = "vs_div"
+    VS_USA_RANKED_TEAMS = "vs_usa_ranked_teams"
+    WALKS = "walks"
+    WILD_CARD_PERCENT = "wild_card_percent"
+    WIN_PERCENT = "win_percent"
+    WINS = "wins"
+    YARDS_PER_KICK_RETURN = "yards_per_kick_return"
+    YARDS_PER_PASS_ATTEMPT = "yards_per_pass_attempt"
+    YARDS_PER_PUNT_RETURN = "yards_per_punt_return"
+    YARDS_PER_RECEPTION = "yards_per_reception"
+    YARDS_PER_RUSH_ATTEMPT = "yards_per_rush_attempt"
+    YELLOW_CARDS = "yellow_cards"
+    YTD_GOALS = "ytd_goals"
+
+
+class SportsStatUnit(_Open):
+    """The unit of a statistic's value.
+
+    - `pct`: A percentage, 0 to 100.
+    - `ratio`: A fraction, 0 to 1.
+    - `innings`: Innings, a third for each out: `1.2` innings pitched is 1.667."""
+
+    SECONDS = "seconds"
+    MINUTES = "minutes"
+    YARDS = "yards"
+    METRES = "metres"
+    PCT = "pct"
+    RATIO = "ratio"
+    INNINGS = "innings"
+
+
+@dataclass(frozen=True, slots=True)
+class SportsTeam:
+    """A team at the time asked."""
+
+    name: str
+    """The team's name at the time asked."""
+    abbreviation: str | None
+    """The team's abbreviation, such as `LAL`. `null` when unknown."""
+    record: SportsRecord | None
+    """The team's line in the newest table at the time asked. `null` when none."""
+    roster: list[SportsRosterEntry]
+    """The newest season's roster, by name. Empty when none is held."""
+    injuries: list[SportsInjury]
+    """The players on the team's injury list at the time asked, by name. Left out when none."""
+    games: SportsGames | None
+    """The team's games in the `from`/`to` the URL asked for; without them, or when a range holding
+    the day asked has none, its last three started by the time asked and its next scheduled one.
+    `null` when it has none within a year."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> SportsTeam:
+        return cls(
+            name=_str(j["name"]),
+            abbreviation=_opt(_str, j.get("abbreviation")),
+            record=_opt(SportsRecord.from_json, j.get("record")),
+            roster=_list(SportsRosterEntry.from_json, j.get("roster", [])),
+            injuries=_list(SportsInjury.from_json, j.get("injuries", [])),
+            games=_opt(SportsGames.from_json, j.get("games")),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class StockDividend:
+    """A cash dividend."""
+
+    ex_date: dt.date
+    """The first session without the dividend."""
+    amount: float
+    """The cash amount per share, in the stock's currency."""
+    pay_date: dt.date | None
+    """The payment date. `null` when unknown."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> StockDividend:
+        return cls(
+            ex_date=dt.date.fromisoformat(j["ex_date"]),
+            amount=_float(j["amount"]),
+            pay_date=_opt(dt.date.fromisoformat, j.get("pay_date")),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class StockIdentifiers:
+    """The identifiers of a listing."""
+
+    ticker: str | None
+    """The ticker at the time asked. `null` for a pending stock with no proposed ticker."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> StockIdentifiers:
+        return cls(
+            ticker=_opt(_str, j.get("ticker")),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class StockIntraday:
+    """The latest traded price during or around the session, with the time it applies to. It can lag
+    the time asked, more so for a stock that trades rarely."""
+
+    as_of: dt.datetime
+    """The time `price` applies to, never later than the time asked."""
+    session: TradingSession | str
+    """The part of the trading day `price` was traded in. `closed` when the time asked is outside
+    trading hours, so `price` is the last trade of an earlier session."""
+    price: float
+    """The latest price."""
+    previous_close: float | None
+    """The close of the session before the one `price` belongs to. `null` without one."""
+    change: float | None
+    """`price` minus `previous_close`; on a first session, minus `ipo_price`. `null` without either."""
+    change_pct: float | None
+    """`change` as a percentage of `previous_close`, or of `ipo_price` on a first session.
+    `null` without either."""
+    high: float | None
+    """The highest price of the regular session so far, which can still rise. `null` before the
+    first trade of the regular session."""
+    low: float | None
+    """The lowest price of the regular session so far, which can still fall. `null` before the
+    first trade of the regular session."""
+    ohlc: StockIntradayOhlc | None
+    """Always `null`. `latest` carries a session's open and close."""
+    volume: int | None
+    """Always `null`. `latest` carries a session's volume."""
+    last_hour: StockLastHour | None
+    """Always `null`."""
+    five_minute: list[IntradayBar]
+    """Always `[]`."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> StockIntraday:
+        return cls(
+            as_of=_wire.parse_instant(j["as_of"]),
+            session=TradingSession.read(j["session"]),
+            price=_float(j["price"]),
+            previous_close=_opt(_float, j.get("previous_close")),
+            change=_opt(_float, j.get("change")),
+            change_pct=_opt(_float, j.get("change_pct")),
+            high=_opt(_float, j.get("high")),
+            low=_opt(_float, j.get("low")),
+            ohlc=_opt(StockIntradayOhlc.from_json, j.get("ohlc")),
+            volume=_opt(_uint, j.get("volume")),
+            last_hour=_opt(StockLastHour.from_json, j.get("last_hour")),
+            five_minute=_list(IntradayBar.from_json, j.get("five_minute", [])),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class StockIntradayOhlc:
+    """The open, high, low and close of a session's intraday trading; no longer served."""
+
+    open: float
+    """The opening price."""
+    high: float
+    """The highest price."""
+    low: float
+    """The lowest price."""
+    close: float
+    """The closing price."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> StockIntradayOhlc:
+        return cls(
+            open=_float(j["open"]),
+            high=_float(j["high"]),
+            low=_float(j["low"]),
+            close=_float(j["close"]),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class StockLastHour:
+    """Trading in the last hour up to `as_of`."""
+
+    recent: list[StockMinuteClose]
+    """The close of each of the last five minutes, oldest first."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> StockLastHour:
+        return cls(
+            recent=_list(StockMinuteClose.from_json, j.get("recent", [])),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class StockMinuteClose:
+    """The close of one minute."""
+
+    time: dt.datetime
+    """The start of the minute."""
+    close: float
+    """The last price in the minute."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> StockMinuteClose:
+        return cls(
+            time=_wire.parse_instant(j["time"]),
+            close=_float(j["close"]),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class StockOffering:
+    """An initial public offering registered with the SEC, as public at the time asked. Each fact
+    says when it became public; a fact not public yet is `null`."""
+
+    registration: str
+    """The SEC file number of the registration, such as `333-299633`."""
+    status: OfferingStatusFact
+    """Where the offering stands."""
+    exchange: OfferingTextFact | None
+    """The exchange the shares are to list on, as the filing names it, such as
+    `Nasdaq Global Select Market`. `null` until one is named."""
+    ticker: OfferingTextFact | None
+    """The proposed ticker. `null` until one is named."""
+    price_range: OfferingRangeFact | None
+    """The newest price range per share. `null` until one is set."""
+    expected_listing_date: OfferingDateFact | None
+    """The expected first day of trading. `null` until one is given."""
+    offer_price: OfferingPriceFact | None
+    """The price per share the offering was sold at. `null` until it is priced."""
+    filings: list[StockOfferingFiling]
+    """The registration's public filings, oldest first."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> StockOffering:
+        return cls(
+            registration=_str(j["registration"]),
+            status=OfferingStatusFact.from_json(j["status"]),
+            exchange=_opt(OfferingTextFact.from_json, j.get("exchange")),
+            ticker=_opt(OfferingTextFact.from_json, j.get("ticker")),
+            price_range=_opt(OfferingRangeFact.from_json, j.get("price_range")),
+            expected_listing_date=_opt(OfferingDateFact.from_json, j.get("expected_listing_date")),
+            offer_price=_opt(OfferingPriceFact.from_json, j.get("offer_price")),
+            filings=_list(StockOfferingFiling.from_json, j.get("filings", [])),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class StockOfferingFiling:
+    """A public filing of an offering's registration."""
+
+    accession: str
+    """The SEC accession number."""
+    form: str
+    """The SEC form type, such as `S-1`."""
+    public_at: dt.datetime
+    """When the SEC made it public."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> StockOfferingFiling:
+        return cls(
+            accession=_str(j["accession"]),
+            form=_str(j["form"]),
+            public_at=_wire.parse_instant(j["public_at"]),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class StockPriceHistory:
+    """Daily bars over a range, with the corporate actions inside it."""
+
+    basis: PriceBasis | str
+    """The basis of the bars."""
+    from_: dt.date
+    """The first date asked for, inclusive."""
+    to: dt.date
+    """The last date asked for, inclusive; the time asked when the URL names none."""
+    bars: list[DailyBar]
+    """One bar per session, oldest first, at most 2,520 (ten years)."""
+    splits: list[StockSplit]
+    """Splits executed inside the range."""
+    dividends: list[StockDividend]
+    """Cash dividends with an ex-date inside the range."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> StockPriceHistory:
+        return cls(
+            basis=PriceBasis.read(j["basis"]),
+            from_=dt.date.fromisoformat(j["from"]),
+            to=dt.date.fromisoformat(j["to"]),
+            bars=_list(DailyBar.from_json, j.get("bars", [])),
+            splits=_list(StockSplit.from_json, j.get("splits", [])),
+            dividends=_list(StockDividend.from_json, j.get("dividends", [])),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class StockPriceOnDate:
+    """The session at or before the requested `date`."""
+
+    basis: PriceBasis | str
+    """The basis of `open`, `high`, `low`, `close` and `volume`."""
+    requested_date: dt.date
+    """The `date` the URL asked for."""
+    date: dt.date
+    """The session answered: the last one at or before `requested_date`."""
+    open: float
+    """The opening price."""
+    high: float
+    """The highest price."""
+    low: float
+    """The lowest price."""
+    close: float
+    """The closing price."""
+    volume: int | None
+    """Shares traded. `null` when it is not available."""
+    close_split_adjusted: float
+    """The close adjusted for splits visible at the time asked."""
+    close_adjusted: float
+    """The close adjusted for splits and dividends visible at the time asked."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> StockPriceOnDate:
+        return cls(
+            basis=PriceBasis.read(j["basis"]),
+            requested_date=dt.date.fromisoformat(j["requested_date"]),
+            date=dt.date.fromisoformat(j["date"]),
+            open=_float(j["open"]),
+            high=_float(j["high"]),
+            low=_float(j["low"]),
+            close=_float(j["close"]),
+            volume=_opt(_uint, j.get("volume")),
+            close_split_adjusted=_float(j["close_split_adjusted"]),
+            close_adjusted=_float(j["close_adjusted"]),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class StockProperties:
+    """A stock listing, followed across ticker changes, with its latest session, current quote, and
+    the price on a date or the price history the URL asks for. A company that has filed to list and
+    not yet traded is a stock too, carrying only its offering."""
+
+    name: str
+    """The issuer's name for the listing, at the time asked."""
+    security_type: SecurityType | str | None
+    """The kind of security. `null` when unknown."""
+    identifiers: StockIdentifiers
+    """The listing's identifiers."""
+    issuer: EntityRef | None
+    """The issuing company. `null` when it is not on record. Its `id` may be `null` even when the
+    company has an organization page."""
+    currency: str | None
+    """The currency the stock trades in, such as `USD`. `null` when unknown."""
+    delisted_on: dt.date | None
+    """The date the listing was delisted. `null` while it trades."""
+    latest: StockSession | None
+    """The most recent trading session at the time asked. `null` when there is none."""
+    range_52w: PriceRange | None
+    """The lowest and highest price of the 12 months to `latest.date`. `null` when there is none."""
+    intraday: StockIntraday | None
+    """The latest traded price during or around the session, with the time it applies to. `null`
+    when it is not available, and when the URL asks for `date` or `from`."""
+    chart: PriceChart | None
+    """Prices across the most recent session, for drawing a chart. `null` when there are too few
+    prices."""
+    price_on_date: StockPriceOnDate | None
+    """The session on or before the `date` the URL asks for. `null` without `date`."""
+    price_history: StockPriceHistory | None
+    """Daily prices for the `from` and `to` the URL asks for, with the splits and dividends in that
+    range.
+    `null` without `from`."""
+    offering: StockOffering | None
+    """The IPO registration on record, as public at the time asked. `null` when there is none."""
+    ipo_price: OfferingPriceFact | None
+    """The price per share the listing's initial public offering sold at. Absent when it is not
+    known."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> StockProperties:
+        return cls(
+            name=_str(j["name"]),
+            security_type=_opt(SecurityType.read, j.get("security_type")),
+            identifiers=StockIdentifiers.from_json(j["identifiers"]),
+            issuer=_opt(EntityRef.from_json, j.get("issuer")),
+            currency=_opt(_str, j.get("currency")),
+            delisted_on=_opt(dt.date.fromisoformat, j.get("delisted_on")),
+            latest=_opt(StockSession.from_json, j.get("latest")),
+            range_52w=_opt(PriceRange.from_json, j.get("range_52w")),
+            intraday=_opt(StockIntraday.from_json, j.get("intraday")),
+            chart=_opt(PriceChart.from_json, j.get("chart")),
+            price_on_date=_opt(StockPriceOnDate.from_json, j.get("price_on_date")),
+            price_history=_opt(StockPriceHistory.from_json, j.get("price_history")),
+            offering=_opt(StockOffering.from_json, j.get("offering")),
+            ipo_price=_opt(OfferingPriceFact.from_json, j.get("ipo_price")),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class StockSession:
+    """One daily trading session."""
+
+    date: dt.date
+    """The session's date, US/Eastern."""
+    open: float | None
+    """The session's opening price. `null` until it is available; it can be revised once the
+    official opening price is published."""
+    high: float
+    """The session's highest price."""
+    low: float
+    """The session's lowest price."""
+    close: float | None
+    """The session's closing price. `null` until it is available; it can be revised once the
+    official closing price is published."""
+    volume: int | None
+    """Shares traded in the session. `null` until it is available."""
+    change: float | None
+    """`close` minus the previous session's close; on a first session, minus `ipo_price`. `null`
+    without either."""
+    change_pct: float | None
+    """`change` as a percentage of the previous session's close (of `ipo_price` on a first
+    session): `-0.59` is -0.59 %. `null` without either."""
+    closed_at: dt.datetime
+    """When regular trading ended for the session."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> StockSession:
+        return cls(
+            date=dt.date.fromisoformat(j["date"]),
+            open=_opt(_float, j.get("open")),
+            high=_float(j["high"]),
+            low=_float(j["low"]),
+            close=_opt(_float, j.get("close")),
+            volume=_opt(_uint, j.get("volume")),
+            change=_opt(_float, j.get("change")),
+            change_pct=_opt(_float, j.get("change_pct")),
+            closed_at=_wire.parse_instant(j["closed_at"]),
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class StockSplit:
+    """A stock split."""
+
+    execution_date: dt.date
+    """The first session at the new share count."""
+    ratio: float
+    """New shares per old share: `10` for a 10-for-1 split, `0.5` for a 1-for-2 reverse split."""
+
+    @classmethod
+    def from_json(cls, j: dict[str, Any]) -> StockSplit:
+        return cls(
+            execution_date=dt.date.fromisoformat(j["execution_date"]),
+            ratio=_float(j["ratio"]),
+        )
+
+
 @dataclass(frozen=True, slots=True)
 class Temperature:
     """A temperature in both units. The report's own unit is exact, and the other is converted and
@@ -942,6 +2651,20 @@ class Temperature:
             c=_float(j["c"]),
             f=_float(j["f"]),
         )
+
+
+class TradingSession(_Open):
+    """The part of the trading day a price belongs to.
+
+    - `pre`: Before the regular session.
+    - `regular`: The regular session.
+    - `after`: After the regular session closes.
+    - `closed`: Outside trading hours."""
+
+    PRE = "pre"
+    REGULAR = "regular"
+    AFTER = "after"
+    CLOSED = "closed"
 
 
 @dataclass(frozen=True, slots=True)
@@ -1199,22 +2922,26 @@ class UnknownProperties:
 TypedEntity: TypeAlias = (
     OrganizationProperties
     | PersonProperties
+    | StockProperties
     | CryptoProperties
     | WeatherProperties
     | PlaceProperties
+    | SportsProperties
     | UnknownProperties
 )
 """An entity's ``properties``, read into the class its ``type`` names. It holds
 ``properties`` only: ``id``, ``type``, ``schema_version`` and ``updated_at`` stay on the
-:class:`~epochal.api.time_portal.Entity`. Fields this version doesn't model are left
+:class:`~epochal.api.web.Entity`. Fields this version doesn't model are left
 out; ``Entity.properties`` keeps them."""
 
 _READERS: dict[tuple[str, int], Callable[[dict[str, Any]], TypedEntity]] = {
     ("organization", 1): OrganizationProperties.from_json,
     ("person", 1): PersonProperties.from_json,
+    ("stock", 1): StockProperties.from_json,
     ("crypto", 1): CryptoProperties.from_json,
     ("weather", 1): WeatherProperties.from_json,
     ("place", 1): PlaceProperties.from_json,
+    ("sports", 1): SportsProperties.from_json,
 }
 
 

@@ -57,9 +57,9 @@ TO_SYNC = [
 
 def to_async_client(s: str) -> str:
     s = _apply(TO_ASYNC, s)
-    s = re.sub(r"(?<![.\w])(Client|TimePortal)\b", r"Async\1", s)
+    s = re.sub(r"(?<![.\w])(Client|Live|TimePortal)\b", r"Async\1", s)
     s = re.sub(
-        r"\n    def (?!base_url\b|time_portal\b|as_of\b|_headers\b|client\b|__)",
+        r"\n    def (?!base_url\b|time_portal\b|live\b|as_of\b|_headers\b|client\b|__)",
         "\n    async def ",
         s,
     )

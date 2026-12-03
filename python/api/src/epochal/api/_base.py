@@ -7,7 +7,7 @@ import datetime as dt
 import os
 import random
 import secrets
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from importlib import metadata
 from typing import Any, Generic, TypeVar
@@ -23,10 +23,14 @@ from epochal.api._errors import (
     MissingApiKeyError,
     TransportError,
 )
+from epochal.api._types import Category, Location
 
 T = TypeVar("T")
 
+V1 = "/v1"
 TIME_PORTAL = "/v1/time-portal"
+SEARCH = "/search"
+FETCH = "/fetch"
 SANDBOX = "/sandbox"
 MAX_WAIT = dt.timedelta(seconds=55)
 """The longest the API holds a call that waits, such as ``get_sandbox`` with a ``wait``."""
@@ -165,6 +169,63 @@ def as_of(value: _wire.Instant) -> dict[str, str]:
     return {"accept-datetime": _wire.instant_header(value)}
 
 
+def search_body(
+    query: str,
+    *,
+    num_results: int | None,
+    domains: Sequence[str],
+    exclude_domains: Sequence[str],
+    languages: Sequence[str],
+    published_after: _wire.Instant | None,
+    categories: Sequence[Category | str],
+    include_text: bool,
+    extra_body: Mapping[str, Any] | None,
+    location: str | Location | None = None,
+    published_before: _wire.Instant | None = None,
+) -> dict[str, Any]:
+    """A search's body, live or held to an instant: only the fields set, then ``extra_body``."""
+    for name, value in (
+        ("domains", domains),
+        ("exclude_domains", exclude_domains),
+        ("languages", languages),
+        ("categories", categories),
+    ):
+        if isinstance(value, str | bytes):
+            raise InvalidArgumentError(f"{name} is a list of strings, not a str: [{value!r}]")
+    return compact(
+        query=query,
+        num_results=num_results,
+        domains=list(domains),
+        exclude_domains=list(exclude_domains),
+        languages=list(languages),
+        location=location.to_json() if isinstance(location, Location) else location,
+        published_after=_optional_instant(published_after),
+        published_before=_optional_instant(published_before),
+        categories=[str(c) for c in categories],
+        include_text=include_text or None,
+    ) | dict(extra_body or {})
+
+
+def fetch_body(
+    url: str, *, max_characters: int | None, extra_body: Mapping[str, Any] | None
+) -> dict[str, Any]:
+    return compact(url=url, max_characters=max_characters) | dict(extra_body or {})
+
+
+def cache_control(max_age: _wire.Duration | None) -> dict[str, str]:
+    """``Cache-Control`` for a live fetch that takes a cached copy at most ``max_age`` old."""
+    if max_age is None:
+        return {}
+    seconds = _wire.seconds(max_age)
+    if seconds < 0:
+        raise InvalidArgumentError(f"max_age {max_age!r} is negative")
+    return {"cache-control": f"max-age={seconds}"}
+
+
+def _optional_instant(value: _wire.Instant | None) -> str | None:
+    return None if value is None else _wire.instant_param(value)
+
+
 def idempotent(key: str | None) -> dict[str, str]:
     """Every create and start carries a key, so the client's own retries never repeat one. A
     random one, so it says nothing about when it was made."""
@@ -187,6 +248,18 @@ def params(**fields: object) -> list[tuple[str, str]]:
 
 def json(from_json: Callable[[Any], T]) -> Callable[[httpx.Response], T]:
     return lambda r: from_json(r.json())
+
+
+def held(from_json: Callable[[Any], T]) -> Callable[[Any], T]:
+    """``from_json`` for a time portal answer, which must carry the instant it was held to; one
+    without, such as a live answer, is not the portal's and fails to decode."""
+
+    def parse(j: Any) -> T:
+        if j.get("as_of") is None:
+            raise KeyError("as_of")
+        return from_json(j)
+
+    return parse
 
 
 def none(_: httpx.Response) -> None:

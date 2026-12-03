@@ -1,6 +1,6 @@
 [package]
 name = "epochal-api"
-description = "Client for the Epochal API. Its time portal serves web search, web fetch and sandboxes held to a past instant."
+description = "Client for the Epochal API: web search and web fetch, live or held to a past instant by the time portal, and time-portal sandboxes."
 version = { workspace = true }
 readme = "README.md"
 exclude = ["BUILD.bazel"]

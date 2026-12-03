@@ -177,7 +177,7 @@ async fn search_sends_the_instant_and_only_the_fields_set() {
 }
 
 #[tokio::test]
-async fn published_after_in_whole_utc_seconds_and_categories_and_extra_fields_by_name() {
+async fn published_after_in_utc_at_its_precision_and_categories_and_extra_fields_by_name() {
     let (url, log) = fake_api().await;
     let mut req = SearchRequest::new("q");
     req.categories = vec![Category::News, Category::Other("patents".into())];
@@ -203,7 +203,7 @@ async fn published_after_in_whole_utc_seconds_and_categories_and_extra_fields_by
         first(&log).body,
         json!({
             "query": "q",
-            "published_after": "2026-02-01T00:00:00Z",
+            "published_after": "2026-02-01T00:00:00.750Z",
             "categories": ["news", "patents"],
             "rerank": true,
         })

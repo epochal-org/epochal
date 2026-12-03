@@ -1,7 +1,9 @@
 # epochal-cli
 
-`epochal` is the Epochal command line. Its one command today, `epochal time-portal`, runs an agent
-in an Epochal sandbox held to an `--as-of`, and searches or reads the web as it stood at an instant.
+`epochal` is the Epochal command line. `epochal live` searches and reads the web as it is now;
+`epochal time-portal` does the same as the web stood at an `--as-of`, and runs an agent in an
+Epochal sandbox held to it. `search` and `fetch` take the same flags under both; only
+`time-portal` takes `--as-of`, and only it has `run`, since sandboxes are held to an instant.
 
 ```
 this machine                                         box (clock = as-of, no agent binary)
@@ -35,14 +37,15 @@ This installs the `epochal` command. Building needs Rust 1.88 or later.
 
 | Variable | What it is |
 |---|---|
-| `EPOCHAL_API_KEY` | Your Epochal API key, for sandboxes and search/fetch |
+| `EPOCHAL_API_KEY` | Your Epochal API key, for sandboxes and search/fetch, live or held |
 | `EPOCHAL_BASE_URL` | The Epochal API; defaults to `https://api.epochal.com` |
-| `EPOCHAL_LLM_BASE_URL` | The model endpoint, for the built-in harness and every `--harness`: e.g. `https://api.anthropic.com`, `https://api.openai.com/v1`, or a gateway |
+| `EPOCHAL_LLM_BASE_URL` | The model endpoint for `run`, for the built-in harness and every `--harness`: e.g. `https://api.anthropic.com`, `https://api.openai.com/v1`, or a gateway |
 | `EPOCHAL_LLM_API_KEY` | Its key, sent as `x-api-key` to an Anthropic Messages call and as `Authorization: Bearer` to an OpenAI-compatible one |
 | `EPOCHAL_LLM_API` | The built-in harness's API: `anthropic` (Messages) or `openai` (Chat Completions); defaults to `anthropic` for a model whose id starts with `claude` or `anthropic` (`anthropic/claude-…`), `openai` otherwise |
 | `RUST_LOG` | Log filter for stderr; defaults to `warn` |
 
-Both `EPOCHAL_LLM_BASE_URL` and `EPOCHAL_LLM_API_KEY` are required; there is no default endpoint.
+Both `EPOCHAL_LLM_BASE_URL` and `EPOCHAL_LLM_API_KEY` are required by `run`; there is no default
+endpoint. `search` and `fetch` need only `EPOCHAL_API_KEY`.
 An Anthropic base URL is taken with or without its `/v1`; an OpenAI-compatible one as its SDK takes
 it, so `https://openrouter.ai/api/v1` and `https://api.openai.com/v1` both work.
 
@@ -78,15 +81,23 @@ EPOCHAL_LLM_BASE_URL=https://api.openai.com/v1 EPOCHAL_LLM_API_KEY=$OPENAI_API_K
 epochal time-portal run --harness claude --yes --model claude-sonnet-5-5 \
   --as-of 2025-03-12 "Find Nvidia's latest quarterly revenue"
 
+epochal live search "nvidia quarterly revenue" --num-results 5
+epochal live fetch https://nvidianews.nvidia.com/ --format json
 epochal time-portal search "nvidia quarterly revenue" --as-of 2025-03-12
 epochal time-portal fetch https://nvidianews.nvidia.com/ --as-of 2025-03-12 --format json
 ```
 
 `--as-of` takes RFC 3339, an HTTP-date, or `YYYY-MM-DD`, which means 23:59:59 that UTC day.
 
-Every `time-portal` subcommand writes its result in `--format text|json` (default `text`) to stdout, or to
+`search` takes `--num-results` (1 to 20, default 10) and `--domains` (comma-separated), and `fetch`
+takes `--max-characters` (1 to 1,000,000, default 20,000), the same under `live` and
+`time-portal`. Both show each page's published date. `fetch` exits 1 when the page could not be
+read, with the site's answer as its result.
+
+Every subcommand writes its result in `--format text|json` (default `text`) to stdout, or to
 `-o FILE`, which is written whole or not at all. `--trace FILE` also writes JSON Lines: each
-agent event and web call of a run, or the API's whole answer for `search` and `fetch`.
+agent event and web call of a run, or the API's whole answer for `search` and `fetch`. A
+`time-portal` answer carries the `as_of` it was held to; a `live` one has none.
 
 A run's JSON holds its `answer` and every web call in `calls`, the same objects `--trace` writes:
 the `tool`, its `request`, and the API's `response`, or `error` if the call failed.

@@ -1,13 +1,19 @@
-"""Client for the Epochal API. Its one module today is the time portal: web search, web fetch and
-sandboxes held to a past instant, so nothing published or crawled after it is used. Each method is
-one API call, retried when that is safe and the failure may pass on its own.
+"""Client for the Epochal API: web search and web fetch over the live web, and the time portal,
+which holds web search, web fetch and sandboxes to a past instant, so nothing published or crawled
+after it is used. Each method is one API call, retried when that is safe and the failure may pass
+on its own.
 
     from epochal.api import Client
 
     with Client() as client:
-        found = client.time_portal("2025-03-12").search("fed rate decision")
-        for hit in found.results:
+        for hit in client.live().search("fed rate decision").results:
             print(hit.title, hit.url)
+        for hit in client.time_portal("2025-03-12").search("fed rate decision").results:
+            print(hit.title, hit.url)
+
+``client.live()`` and ``client.time_portal(as_of)`` are handles with the same ``search`` and
+``fetch``, from :mod:`epochal.api.live` and :mod:`epochal.api.time_portal`; the types their search
+and fetch share are in :mod:`epochal.api.web`.
 
 :class:`AsyncClient` does the same with coroutines. The API key comes from ``api_key=`` or
 ``EPOCHAL_API_KEY``.
