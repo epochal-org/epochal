@@ -1,13 +1,16 @@
 {
   "schemas": {
     "Entity": {
-      "description": "A company, person, place, crypto asset, or city's weather, and the properties Epochal holds for\nit. New types can be added, so a client must accept a `type` it doesn't know.",
+      "description": "A company, person, place, stock, crypto asset, city's weather, or sports league, and the properties Epochal holds for\nit. New types can be added, so a client must accept a `type` it doesn't know.",
       "oneOf": [
         {
           "$ref": "#/components/schemas/OrganizationEntity"
         },
         {
           "$ref": "#/components/schemas/PersonEntity"
+        },
+        {
+          "$ref": "#/components/schemas/StockEntity"
         },
         {
           "$ref": "#/components/schemas/CryptoEntity"
@@ -17,6 +20,9 @@
         },
         {
           "$ref": "#/components/schemas/PlaceEntity"
+        },
+        {
+          "$ref": "#/components/schemas/SportsEntity"
         }
       ],
       "discriminator": {
@@ -24,17 +30,21 @@
         "mapping": {
           "organization": "#/components/schemas/OrganizationEntity",
           "person": "#/components/schemas/PersonEntity",
+          "stock": "#/components/schemas/StockEntity",
           "crypto": "#/components/schemas/CryptoEntity",
           "weather": "#/components/schemas/WeatherEntity",
-          "place": "#/components/schemas/PlaceEntity"
+          "place": "#/components/schemas/PlaceEntity",
+          "sports": "#/components/schemas/SportsEntity"
         }
       },
       "x-extensible-enum": [
         "organization",
         "person",
+        "stock",
         "crypto",
         "weather",
-        "place"
+        "place",
+        "sports"
       ]
     },
     "OrganizationEntity": {
@@ -47,7 +57,7 @@
         },
         "schema_version": {
           "type": "integer",
-          "description": "The version of the type's property layout. It is `1` for every type.",
+          "description": "Schema version for this entity type's `properties` layout (`1` for all types).",
           "minimum": 0,
           "format": "int64"
         },
@@ -87,7 +97,7 @@
         },
         "schema_version": {
           "type": "integer",
-          "description": "The version of the type's property layout. It is `1` for every type.",
+          "description": "Schema version for this entity type's `properties` layout (`1` for all types).",
           "minimum": 0,
           "format": "int64"
         },
@@ -117,6 +127,46 @@
         "properties"
       ]
     },
+    "StockEntity": {
+      "type": "object",
+      "description": "An entity whose `type` is `stock`.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The entity's stable URL, `https://world.epochal.com/<type>/<key>`."
+        },
+        "schema_version": {
+          "type": "integer",
+          "description": "Schema version for this entity type's `properties` layout (`1` for all types).",
+          "minimum": 0,
+          "format": "int64"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the properties were last refreshed."
+        },
+        "type": {
+          "type": "string",
+          "const": "stock",
+          "enum": [
+            "stock"
+          ],
+          "description": "The entity's type. It sets the shape of `properties`."
+        },
+        "properties": {
+          "$ref": "#/components/schemas/StockProperties",
+          "description": "A stock listing, followed across ticker changes, with its latest session, current quote, and\nthe price on a date or the price history the URL asks for. A company that has filed to list and\nnot yet traded is a stock too, carrying only its offering."
+        }
+      },
+      "required": [
+        "id",
+        "schema_version",
+        "updated_at",
+        "type",
+        "properties"
+      ]
+    },
     "CryptoEntity": {
       "type": "object",
       "description": "An entity whose `type` is `crypto`.",
@@ -127,7 +177,7 @@
         },
         "schema_version": {
           "type": "integer",
-          "description": "The version of the type's property layout. It is `1` for every type.",
+          "description": "Schema version for this entity type's `properties` layout (`1` for all types).",
           "minimum": 0,
           "format": "int64"
         },
@@ -167,7 +217,7 @@
         },
         "schema_version": {
           "type": "integer",
-          "description": "The version of the type's property layout. It is `1` for every type.",
+          "description": "Schema version for this entity type's `properties` layout (`1` for all types).",
           "minimum": 0,
           "format": "int64"
         },
@@ -207,7 +257,7 @@
         },
         "schema_version": {
           "type": "integer",
-          "description": "The version of the type's property layout. It is `1` for every type.",
+          "description": "Schema version for this entity type's `properties` layout (`1` for all types).",
           "minimum": 0,
           "format": "int64"
         },
@@ -227,6 +277,46 @@
         "properties": {
           "$ref": "#/components/schemas/PlaceProperties",
           "description": "The properties of a place, which is a business or point of interest, as of the instant."
+        }
+      },
+      "required": [
+        "id",
+        "schema_version",
+        "updated_at",
+        "type",
+        "properties"
+      ]
+    },
+    "SportsEntity": {
+      "type": "object",
+      "description": "An entity whose `type` is `sports`.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The entity's stable URL, `https://world.epochal.com/<type>/<key>`."
+        },
+        "schema_version": {
+          "type": "integer",
+          "description": "Schema version for this entity type's `properties` layout (`1` for all types).",
+          "minimum": 0,
+          "format": "int64"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the properties were last refreshed."
+        },
+        "type": {
+          "type": "string",
+          "const": "sports",
+          "enum": [
+            "sports"
+          ],
+          "description": "The entity's type. It sets the shape of `properties`."
+        },
+        "properties": {
+          "$ref": "#/components/schemas/SportsProperties",
+          "description": "What we hold for a sports league, as of the time asked. A game, team or athlete page is the\nleague with that page's block filled, and `page` says which. `games` and `standings` are `null`\nunless the URL asks for them; a bare league URL carries the current standings and games."
         }
       },
       "required": [
@@ -476,6 +566,160 @@
         "posts"
       ],
       "description": "The properties of a person."
+    },
+    "StockProperties": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The issuer's name for the listing, at the time asked."
+        },
+        "security_type": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/SecurityType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The kind of security. `null` when unknown."
+        },
+        "identifiers": {
+          "$ref": "#/components/schemas/StockIdentifiers",
+          "description": "The listing's identifiers."
+        },
+        "issuer": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/EntityRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The issuing company. `null` when it is not on record. Its `id` may be `null` even when the\ncompany has an organization page."
+        },
+        "currency": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The currency the stock trades in, such as `USD`. `null` when unknown."
+        },
+        "delisted_on": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date",
+          "description": "The date the listing was delisted. `null` while it trades."
+        },
+        "latest": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/StockSession"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The most recent trading session at the time asked. `null` when there is none."
+        },
+        "range_52w": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/PriceRange"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The lowest and highest price of the 12 months to `latest.date`. `null` when there is none."
+        },
+        "intraday": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/StockIntraday"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The latest traded price during or around the session, with the time it applies to. `null`\nwhen it is not available, and when the URL asks for `date` or `from`."
+        },
+        "chart": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/PriceChart"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Prices across the most recent session, for drawing a chart. `null` when there are too few\nprices."
+        },
+        "price_on_date": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/StockPriceOnDate"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The session on or before the `date` the URL asks for. `null` without `date`."
+        },
+        "price_history": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/StockPriceHistory"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Daily prices for the `from` and `to` the URL asks for, with the splits and dividends in that\nrange.\n`null` without `from`."
+        },
+        "offering": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/StockOffering"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The IPO registration on record, as public at the time asked. `null` when there is none."
+        },
+        "ipo_price": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/OfferingPriceFact"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The price per share the listing's initial public offering sold at. Absent when it is not\nknown."
+        }
+      },
+      "required": [
+        "name",
+        "security_type",
+        "identifiers",
+        "issuer",
+        "currency",
+        "delisted_on",
+        "latest",
+        "range_52w",
+        "intraday",
+        "chart",
+        "price_on_date",
+        "price_history",
+        "offering"
+      ],
+      "description": "A stock listing, followed across ticker changes, with its latest session, current quote, and\nthe price on a date or the price history the URL asks for. A company that has filed to list and\nnot yet traded is a stock too, carrying only its offering."
     },
     "CryptoProperties": {
       "type": "object",
@@ -787,6 +1031,139 @@
         "status"
       ],
       "description": "The properties of a place, which is a business or point of interest, as of the instant."
+    },
+    "SportsProperties": {
+      "type": "object",
+      "properties": {
+        "page": {
+          "$ref": "#/components/schemas/SportsPage",
+          "description": "Which page this is."
+        },
+        "name": {
+          "type": "string",
+          "description": "The league's name, such as `Premier League`."
+        },
+        "sport": {
+          "$ref": "#/components/schemas/Sport",
+          "description": "The sport."
+        },
+        "country_code": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "ISO 3166-1 alpha-2 country code of the league. `null` for an international competition."
+        },
+        "season": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/SportsSeason"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The season in progress at the time asked, or the newest one before it. `null` when none."
+        },
+        "latest_game_day": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date",
+          "description": "The newest scoreboard date on or before the time asked with a game started by then, of the last seven game days. `null` when none."
+        },
+        "next_game_day": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date",
+          "description": "The first scoreboard date with a game still to play at the time asked. `null` when none."
+        },
+        "games": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/SportsGames"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The games of the `date` or `from`/`to` the URL asked for; on a bare league URL, those of\n`latest_game_day`. `null` otherwise."
+        },
+        "standings": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/SportsStandings"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The table of the season the URL asked for, or the current one. `null` with `date` or a range."
+        },
+        "leaders": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/SportsLeaders"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The season's statistical leaders, as of the time asked. The season is the one the URL\nasked for, or the current one. `null` when there are none, and with `date` or a range."
+        },
+        "game": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/SportsGame"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The game of a `/games/<id>` page. `null` on every other page."
+        },
+        "team": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/SportsTeam"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The team of a `/teams/<id>` page. `null` on every other page."
+        },
+        "athlete": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/SportsAthlete"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The athlete of an `/athletes/<id>` page. `null` on every other page."
+        }
+      },
+      "required": [
+        "page",
+        "name",
+        "sport",
+        "country_code",
+        "season",
+        "latest_game_day",
+        "next_game_day",
+        "games",
+        "standings",
+        "leaders",
+        "game",
+        "team",
+        "athlete"
+      ],
+      "description": "What we hold for a sports league, as of the time asked. A game, team or athlete page is the\nleague with that page's block filled, and `page` says which. `games` and `standings` are `null`\nunless the URL asks for them; a bare league URL carries the current standings and games."
     },
     "Address": {
       "type": "object",
@@ -1149,6 +1526,511 @@
       ],
       "description": "A post the person published."
     },
+    "SecurityType": {
+      "description": "The kind of security.\n\n- `common_stock`: Common stock.\n- `adr`: An American depositary receipt.\n- `preferred`: Preferred stock.\n- `etf`: An exchange-traded fund.",
+      "type": "string",
+      "x-extensible-enum": [
+        "common_stock",
+        "adr",
+        "preferred",
+        "etf"
+      ]
+    },
+    "StockIdentifiers": {
+      "type": "object",
+      "properties": {
+        "ticker": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The ticker at the time asked. `null` for a pending stock with no proposed ticker."
+        }
+      },
+      "description": "The identifiers of a listing.",
+      "required": [
+        "ticker"
+      ]
+    },
+    "EntityRef": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The entity's URL, such as `https://world.epochal.com/organization/<id>`, or the URL of a\npage of one. `null` when the reference has no link, even if the entity has a page.",
+          "format": "uri"
+        },
+        "name": {
+          "type": "string",
+          "description": "The name at the instant."
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "description": "A reference to another entity or page."
+    },
+    "StockSession": {
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string",
+          "format": "date",
+          "description": "The session's date, US/Eastern."
+        },
+        "open": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double",
+          "description": "The session's opening price. `null` until it is available; it can be revised once the\nofficial opening price is published."
+        },
+        "high": {
+          "type": "number",
+          "format": "double",
+          "description": "The session's highest price."
+        },
+        "low": {
+          "type": "number",
+          "format": "double",
+          "description": "The session's lowest price."
+        },
+        "close": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double",
+          "description": "The session's closing price. `null` until it is available; it can be revised once the\nofficial closing price is published."
+        },
+        "volume": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int64",
+          "minimum": 0,
+          "description": "Shares traded in the session. `null` until it is available."
+        },
+        "change": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double",
+          "description": "`close` minus the previous session's close; on a first session, minus `ipo_price`. `null`\nwithout either."
+        },
+        "change_pct": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double",
+          "description": "`change` as a percentage of the previous session's close (of `ipo_price` on a first\nsession): `-0.59` is -0.59 %. `null` without either."
+        },
+        "closed_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When regular trading ended for the session."
+        }
+      },
+      "required": [
+        "date",
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume",
+        "change",
+        "change_pct",
+        "closed_at"
+      ],
+      "description": "One daily trading session."
+    },
+    "PriceRange": {
+      "type": "object",
+      "properties": {
+        "low": {
+          "type": "number",
+          "format": "double",
+          "description": "The lowest low."
+        },
+        "high": {
+          "type": "number",
+          "format": "double",
+          "description": "The highest high."
+        }
+      },
+      "required": [
+        "low",
+        "high"
+      ],
+      "description": "The lowest and highest price over a span."
+    },
+    "StockIntraday": {
+      "type": "object",
+      "properties": {
+        "as_of": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The time `price` applies to, never later than the time asked."
+        },
+        "session": {
+          "$ref": "#/components/schemas/TradingSession",
+          "description": "The part of the trading day `price` was traded in. `closed` when the time asked is outside\ntrading hours, so `price` is the last trade of an earlier session."
+        },
+        "price": {
+          "type": "number",
+          "format": "double",
+          "description": "The latest price."
+        },
+        "previous_close": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double",
+          "description": "The close of the session before the one `price` belongs to. `null` without one."
+        },
+        "change": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double",
+          "description": "`price` minus `previous_close`; on a first session, minus `ipo_price`. `null` without either."
+        },
+        "change_pct": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double",
+          "description": "`change` as a percentage of `previous_close`, or of `ipo_price` on a first session.\n`null` without either."
+        },
+        "high": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double",
+          "description": "The highest price of the regular session so far, which can still rise. `null` before the\nfirst trade of the regular session."
+        },
+        "low": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double",
+          "description": "The lowest price of the regular session so far, which can still fall. `null` before the\nfirst trade of the regular session."
+        },
+        "ohlc": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/StockIntradayOhlc"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Always `null`. `latest` carries a session's open and close."
+        },
+        "volume": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int64",
+          "minimum": 0,
+          "description": "Always `null`. `latest` carries a session's volume."
+        },
+        "last_hour": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/StockLastHour"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Always `null`."
+        },
+        "five_minute": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/IntradayBar"
+          },
+          "description": "Always `[]`."
+        }
+      },
+      "required": [
+        "as_of",
+        "session",
+        "price",
+        "previous_close",
+        "change",
+        "change_pct",
+        "high",
+        "low",
+        "ohlc",
+        "volume",
+        "last_hour",
+        "five_minute"
+      ],
+      "description": "The latest traded price during or around the session, with the time it applies to. It can lag\nthe time asked, more so for a stock that trades rarely."
+    },
+    "PriceChart": {
+      "type": "object",
+      "properties": {
+        "prices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/PricePoint"
+          },
+          "description": "One price per step that has one, oldest first."
+        }
+      },
+      "required": [
+        "prices"
+      ],
+      "description": "Prices, oldest first. The field that holds the chart says what span it covers and how often."
+    },
+    "StockPriceOnDate": {
+      "type": "object",
+      "properties": {
+        "basis": {
+          "$ref": "#/components/schemas/PriceBasis",
+          "description": "The basis of `open`, `high`, `low`, `close` and `volume`."
+        },
+        "requested_date": {
+          "type": "string",
+          "format": "date",
+          "description": "The `date` the URL asked for."
+        },
+        "date": {
+          "type": "string",
+          "format": "date",
+          "description": "The session answered: the last one at or before `requested_date`."
+        },
+        "open": {
+          "type": "number",
+          "format": "double",
+          "description": "The opening price."
+        },
+        "high": {
+          "type": "number",
+          "format": "double",
+          "description": "The highest price."
+        },
+        "low": {
+          "type": "number",
+          "format": "double",
+          "description": "The lowest price."
+        },
+        "close": {
+          "type": "number",
+          "format": "double",
+          "description": "The closing price."
+        },
+        "volume": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int64",
+          "minimum": 0,
+          "description": "Shares traded. `null` when it is not available."
+        },
+        "close_split_adjusted": {
+          "type": "number",
+          "format": "double",
+          "description": "The close adjusted for splits visible at the time asked."
+        },
+        "close_adjusted": {
+          "type": "number",
+          "format": "double",
+          "description": "The close adjusted for splits and dividends visible at the time asked."
+        }
+      },
+      "required": [
+        "basis",
+        "requested_date",
+        "date",
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume",
+        "close_split_adjusted",
+        "close_adjusted"
+      ],
+      "description": "The session at or before the requested `date`."
+    },
+    "StockPriceHistory": {
+      "type": "object",
+      "properties": {
+        "basis": {
+          "$ref": "#/components/schemas/PriceBasis",
+          "description": "The basis of the bars."
+        },
+        "from": {
+          "type": "string",
+          "format": "date",
+          "description": "The first date asked for, inclusive."
+        },
+        "to": {
+          "type": "string",
+          "format": "date",
+          "description": "The last date asked for, inclusive; the time asked when the URL names none."
+        },
+        "bars": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/DailyBar"
+          },
+          "description": "One bar per session, oldest first, at most 2,520 (ten years)."
+        },
+        "splits": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/StockSplit"
+          },
+          "description": "Splits executed inside the range."
+        },
+        "dividends": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/StockDividend"
+          },
+          "description": "Cash dividends with an ex-date inside the range."
+        }
+      },
+      "required": [
+        "basis",
+        "from",
+        "to",
+        "bars",
+        "splits",
+        "dividends"
+      ],
+      "description": "Daily bars over a range, with the corporate actions inside it."
+    },
+    "StockOffering": {
+      "type": "object",
+      "properties": {
+        "registration": {
+          "type": "string",
+          "description": "The SEC file number of the registration, such as `333-299633`."
+        },
+        "status": {
+          "$ref": "#/components/schemas/OfferingStatusFact",
+          "description": "Where the offering stands."
+        },
+        "exchange": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/OfferingTextFact"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The exchange the shares are to list on, as the filing names it, such as\n`Nasdaq Global Select Market`. `null` until one is named."
+        },
+        "ticker": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/OfferingTextFact"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The proposed ticker. `null` until one is named."
+        },
+        "price_range": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/OfferingRangeFact"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The newest price range per share. `null` until one is set."
+        },
+        "expected_listing_date": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/OfferingDateFact"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The expected first day of trading. `null` until one is given."
+        },
+        "offer_price": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/OfferingPriceFact"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The price per share the offering was sold at. `null` until it is priced."
+        },
+        "filings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/StockOfferingFiling"
+          },
+          "description": "The registration's public filings, oldest first."
+        }
+      },
+      "required": [
+        "registration",
+        "status",
+        "exchange",
+        "ticker",
+        "price_range",
+        "expected_listing_date",
+        "offer_price",
+        "filings"
+      ],
+      "description": "An initial public offering registered with the SEC, as public at the time asked. Each fact\nsays when it became public; a fact not public yet is `null`."
+    },
+    "OfferingPriceFact": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "number",
+          "format": "double",
+          "description": "The price."
+        },
+        "currency": {
+          "type": "string",
+          "description": "The currency, such as `USD`."
+        },
+        "public_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When this fact became public; for a fact from a filing, this is the filing's `public_at`."
+        }
+      },
+      "required": [
+        "value",
+        "currency",
+        "public_at"
+      ],
+      "description": "A price per share, with when it became public."
+    },
     "Currency": {
       "type": "string",
       "description": "A currency: an ISO 4217 code, or a crypto quote asset such as `USDT`.",
@@ -1268,7 +2150,7 @@
         },
         "partial": {
           "type": "boolean",
-          "description": "Whether the day is still in progress at the instant."
+          "description": "Whether the day's last bar is not yet published at the instant."
         },
         "through": {
           "type": "string",
@@ -1293,26 +2175,6 @@
         "through"
       ],
       "description": "One UTC day of trading, rolled up from 1-minute bars."
-    },
-    "PriceRange": {
-      "type": "object",
-      "properties": {
-        "low": {
-          "type": "number",
-          "format": "double",
-          "description": "The lowest low."
-        },
-        "high": {
-          "type": "number",
-          "format": "double",
-          "description": "The highest high."
-        }
-      },
-      "required": [
-        "low",
-        "high"
-      ],
-      "description": "The lowest and highest price over a span."
     },
     "CryptoQuote": {
       "type": "object",
@@ -1339,34 +2201,18 @@
       ],
       "description": "The price at one minute."
     },
-    "PriceChart": {
-      "type": "object",
-      "properties": {
-        "prices": {
-          "type": "array",
-          "items": {
-            "$ref": "#/components/schemas/PricePoint"
-          },
-          "description": "One price per step that has one, oldest first."
-        }
-      },
-      "required": [
-        "prices"
-      ],
-      "description": "Prices, oldest first. The field that holds the chart says what span it covers and how often."
-    },
     "CryptoPriceOnDate": {
       "type": "object",
       "properties": {
         "requested_date": {
           "type": "string",
           "format": "date",
-          "description": "The `date` the URL asked for."
+          "description": "The URL's `date`, or the day containing the instant when `date` is later than it."
         },
         "date": {
           "type": "string",
           "format": "date",
-          "description": "The UTC day returned. This is `requested_date`, or the day that contains the instant when\nthat day is earlier."
+          "description": "The UTC day returned, the same as `requested_date`."
         },
         "open": {
           "type": "number",
@@ -1440,7 +2286,7 @@
         },
         "partial": {
           "type": "boolean",
-          "description": "Whether the day is still in progress at the instant."
+          "description": "Whether the day's last bar is not yet published at the instant."
         },
         "through": {
           "type": "string",
@@ -1755,6 +2601,406 @@
       ],
       "description": "A place's state and, when it is not open, when the map first showed it."
     },
+    "SportsPage": {
+      "description": "Which page of the league a response is; it says which of `game`, `team` and `athlete` is filled.\n\n- `league`: The league itself.\n- `game`: A `/games/<id>` page.\n- `team`: A `/teams/<id>` page.\n- `athlete`: An `/athletes/<id>` page.",
+      "type": "string",
+      "x-extensible-enum": [
+        "league",
+        "game",
+        "team",
+        "athlete"
+      ]
+    },
+    "Sport": {
+      "description": "A sport.",
+      "type": "string",
+      "x-extensible-enum": [
+        "basketball",
+        "football",
+        "baseball",
+        "hockey",
+        "soccer",
+        "australian_football",
+        "rugby_league",
+        "lacrosse",
+        "tennis",
+        "golf",
+        "mma",
+        "racing"
+      ]
+    },
+    "SportsSeason": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "description": "How the league writes the season: `2026-27` for one that spans years, `2026` for one that does not."
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "description": "A season, named by the year it starts in."
+    },
+    "SportsGames": {
+      "type": "object",
+      "properties": {
+        "games": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SportsGameSummary"
+          },
+          "description": "The games, by start time. Empty on a range with none."
+        }
+      },
+      "required": [
+        "games"
+      ],
+      "description": "The games of a scoreboard date range, oldest first, in dates of the league's local time zone."
+    },
+    "SportsStandings": {
+      "type": "object",
+      "properties": {
+        "season": {
+          "$ref": "#/components/schemas/SportsSeason",
+          "description": "The season of the table."
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SportsStandingsGroup"
+          },
+          "description": "The groups of the table. One group, named `null`, when the league has no split."
+        }
+      },
+      "required": [
+        "season",
+        "groups"
+      ],
+      "description": "A season's table, in groups such as conferences."
+    },
+    "SportsLeaders": {
+      "type": "object",
+      "properties": {
+        "season": {
+          "$ref": "#/components/schemas/SportsSeason",
+          "description": "The season of the leaders."
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SportsLeadersGroup"
+          },
+          "description": "One group per part of the season, preseason first."
+        }
+      },
+      "required": [
+        "season",
+        "groups"
+      ],
+      "description": "A season's statistical leaders, in the parts of the season they are listed for."
+    },
+    "SportsGame": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The game's page URL, `https://world.epochal.com/sports/<league>/games/<game>`."
+        },
+        "date": {
+          "type": "string",
+          "format": "date",
+          "description": "The scoreboard date."
+        },
+        "season_type": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/SportsSeasonType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Whether the game is in the preseason, the regular season or the postseason. `null` for a\nleague that does not have one, such as soccer."
+        },
+        "start": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time",
+          "description": "When the game starts. `null` when the time is not set."
+        },
+        "status": {
+          "$ref": "#/components/schemas/SportsGameStatus",
+          "description": "Where the game stands at the time asked."
+        },
+        "status_detail": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The clock or result, such as `8:27 - 1st Quarter` or `Final/OT`. `null` when none."
+        },
+        "venue": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The venue as captured. `null` when unknown."
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Notes such as `World Series - Game 4`."
+        },
+        "neutral_site": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Whether the game is at a neutral site. `null` when unknown."
+        },
+        "sides": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SportsSide"
+          },
+          "description": "Both sides, home first. Empty in an individual sport."
+        },
+        "entrants": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SportsEntrant"
+          },
+          "description": "The athletes of an individual event, best placed first. Empty in a team sport."
+        },
+        "period": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int64",
+          "minimum": 0,
+          "maximum": 65535,
+          "description": "The last period played (a set, round or lap) of an individual event. `null` in a team sport\nor before play."
+        },
+        "method": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "How a bout ended, such as `KO/TKO: Punches`. `null` outside combat sports or before the result."
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The tournament, Grand Prix or fight card of an individual event. `null` in a team sport."
+        },
+        "end_date": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date",
+          "description": "The last scheduled day of an event over several days; `date` is its first. `null` otherwise."
+        },
+        "season": {
+          "$ref": "#/components/schemas/SportsSeason",
+          "description": "The season the game belongs to."
+        },
+        "periods": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SportsPeriodScores"
+          },
+          "description": "Each side's score in each period. Empty before play."
+        },
+        "box_score": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SportsBoxLine"
+          },
+          "description": "Per-athlete statistics, by team, group, then order of play. Empty until available."
+        },
+        "key_events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SportsKeyEvent"
+          },
+          "description": "Goals, cards and other key moments, in order. Empty where there are none."
+        }
+      },
+      "required": [
+        "id",
+        "date",
+        "season_type",
+        "start",
+        "status",
+        "status_detail",
+        "venue",
+        "notes",
+        "neutral_site",
+        "sides",
+        "entrants",
+        "period",
+        "method",
+        "name",
+        "end_date",
+        "season",
+        "periods",
+        "box_score",
+        "key_events"
+      ],
+      "description": "A game as it stood at the time asked."
+    },
+    "SportsTeam": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The team's name at the time asked."
+        },
+        "abbreviation": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The team's abbreviation, such as `LAL`. `null` when unknown."
+        },
+        "record": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/SportsRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The team's line in the newest table at the time asked. `null` when none."
+        },
+        "roster": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SportsRosterEntry"
+          },
+          "description": "The newest season's roster, by name. Empty when none is held."
+        },
+        "injuries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SportsInjury"
+          },
+          "description": "The players on the team's injury list at the time asked, by name. Left out when none."
+        },
+        "games": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/SportsGames"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The team's games in the `from`/`to` the URL asked for; without them, or when a range holding\nthe day asked has none, its last three started by the time asked and its next scheduled one.\n`null` when it has none within a year."
+        }
+      },
+      "required": [
+        "name",
+        "abbreviation",
+        "record",
+        "roster",
+        "games"
+      ],
+      "description": "A team at the time asked."
+    },
+    "SportsAthlete": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The athlete's name."
+        },
+        "team": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/EntityRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The team the athlete is on. `null` when none is held, and in an individual sport."
+        },
+        "position": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The position, such as `G`. `null` when unknown."
+        },
+        "jersey": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The jersey number as written. `null` when unknown."
+        },
+        "injury": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/SportsInjury"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The athlete's injury note at the time asked. Left out when none."
+        },
+        "seasons": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SportsAthleteSeason"
+          },
+          "description": "The athlete's season lines held at the time asked, newest season first: one per stat group\nand team, split by team after a trade. Left out when none."
+        },
+        "box_scores": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/SportsAthleteLines"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The athlete's box-score lines in the `from`/`to` the URL asked for. `null` without them."
+        },
+        "events": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/SportsGames"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "An individual sport's athlete's events in the `from`/`to` the URL asked for; without them,\nor when a range holding the day asked has none, its last three started by the time asked\nand its next scheduled one. `null` when it has none within a year, and in a team sport."
+        }
+      },
+      "required": [
+        "name",
+        "team",
+        "position",
+        "jersey",
+        "box_scores",
+        "events"
+      ],
+      "description": "An athlete at the time asked."
+    },
     "FundingRoundType": {
       "description": "The kind of a funding round, from the source's funding types.",
       "type": "string",
@@ -1789,28 +3035,6 @@
         "undisclosed"
       ]
     },
-    "EntityRef": {
-      "type": "object",
-      "properties": {
-        "id": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The entity's URL, such as `https://world.epochal.com/organization/<id>`, or the URL of a\npage of one. `null` when the reference has no link, even if the entity has a page.",
-          "format": "uri"
-        },
-        "name": {
-          "type": "string",
-          "description": "The name at the instant."
-        }
-      },
-      "required": [
-        "id",
-        "name"
-      ],
-      "description": "A reference to another entity or page."
-    },
     "PartialDate": {
       "type": "string",
       "pattern": "^\\d{4}(-\\d{2}(-\\d{2})?)?$",
@@ -1826,6 +3050,102 @@
         "full_professional",
         "native_or_bilingual"
       ]
+    },
+    "TradingSession": {
+      "description": "The part of the trading day a price belongs to.\n\n- `pre`: Before the regular session.\n- `regular`: The regular session.\n- `after`: After the regular session closes.\n- `closed`: Outside trading hours.",
+      "type": "string",
+      "x-extensible-enum": [
+        "pre",
+        "regular",
+        "after",
+        "closed"
+      ]
+    },
+    "StockIntradayOhlc": {
+      "type": "object",
+      "properties": {
+        "open": {
+          "type": "number",
+          "format": "double",
+          "description": "The opening price."
+        },
+        "high": {
+          "type": "number",
+          "format": "double",
+          "description": "The highest price."
+        },
+        "low": {
+          "type": "number",
+          "format": "double",
+          "description": "The lowest price."
+        },
+        "close": {
+          "type": "number",
+          "format": "double",
+          "description": "The closing price."
+        }
+      },
+      "required": [
+        "open",
+        "high",
+        "low",
+        "close"
+      ],
+      "description": "The open, high, low and close of a session's intraday trading; no longer served."
+    },
+    "StockLastHour": {
+      "type": "object",
+      "properties": {
+        "recent": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/StockMinuteClose"
+          },
+          "description": "The close of each of the last five minutes, oldest first."
+        }
+      },
+      "required": [
+        "recent"
+      ],
+      "description": "Trading in the last hour up to `as_of`."
+    },
+    "IntradayBar": {
+      "type": "object",
+      "properties": {
+        "time": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The start of the span."
+        },
+        "open": {
+          "type": "number",
+          "format": "double",
+          "description": "The first price."
+        },
+        "high": {
+          "type": "number",
+          "format": "double",
+          "description": "The highest price."
+        },
+        "low": {
+          "type": "number",
+          "format": "double",
+          "description": "The lowest price."
+        },
+        "close": {
+          "type": "number",
+          "format": "double",
+          "description": "The last price."
+        }
+      },
+      "required": [
+        "time",
+        "open",
+        "high",
+        "low",
+        "close"
+      ],
+      "description": "The prices of a span that starts at an instant, such as five minutes."
     },
     "PricePoint": {
       "type": "object",
@@ -1846,6 +3166,225 @@
         "price"
       ],
       "description": "A price at a point in time."
+    },
+    "PriceBasis": {
+      "description": "How prices are adjusted for corporate actions visible at the time asked.\n\n- `raw`: As traded.\n- `split_adjusted`: Adjusted for splits.\n- `adjusted`: Adjusted for splits and dividends.",
+      "type": "string",
+      "x-extensible-enum": [
+        "raw",
+        "split_adjusted",
+        "adjusted"
+      ]
+    },
+    "DailyBar": {
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string",
+          "format": "date",
+          "description": "The day."
+        },
+        "open": {
+          "type": "number",
+          "format": "double",
+          "description": "The first price."
+        },
+        "high": {
+          "type": "number",
+          "format": "double",
+          "description": "The highest price."
+        },
+        "low": {
+          "type": "number",
+          "format": "double",
+          "description": "The lowest price."
+        },
+        "close": {
+          "type": "number",
+          "format": "double",
+          "description": "The last price."
+        },
+        "volume": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int64",
+          "minimum": 0,
+          "description": "Units traded. `null` when it is not available."
+        }
+      },
+      "required": [
+        "date",
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume"
+      ],
+      "description": "One day's prices."
+    },
+    "StockSplit": {
+      "type": "object",
+      "properties": {
+        "execution_date": {
+          "type": "string",
+          "format": "date",
+          "description": "The first session at the new share count."
+        },
+        "ratio": {
+          "type": "number",
+          "format": "double",
+          "description": "New shares per old share: `10` for a 10-for-1 split, `0.5` for a 1-for-2 reverse split."
+        }
+      },
+      "required": [
+        "execution_date",
+        "ratio"
+      ],
+      "description": "A stock split."
+    },
+    "StockDividend": {
+      "type": "object",
+      "properties": {
+        "ex_date": {
+          "type": "string",
+          "format": "date",
+          "description": "The first session without the dividend."
+        },
+        "amount": {
+          "type": "number",
+          "format": "double",
+          "description": "The cash amount per share, in the stock's currency."
+        },
+        "pay_date": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date",
+          "description": "The payment date. `null` when unknown."
+        }
+      },
+      "required": [
+        "ex_date",
+        "amount",
+        "pay_date"
+      ],
+      "description": "A cash dividend."
+    },
+    "OfferingStatusFact": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "$ref": "#/components/schemas/OfferingStatus",
+          "description": "The status."
+        },
+        "public_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When this fact became public; for a fact from a filing, this is the filing's `public_at`."
+        }
+      },
+      "required": [
+        "value",
+        "public_at"
+      ],
+      "description": "An offering's status, with when it became public."
+    },
+    "OfferingTextFact": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "string",
+          "description": "The value."
+        },
+        "public_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When this fact became public; for a fact from a filing, this is the filing's `public_at`."
+        }
+      },
+      "required": [
+        "value",
+        "public_at"
+      ],
+      "description": "A text fact of an offering, with when it became public."
+    },
+    "OfferingRangeFact": {
+      "type": "object",
+      "properties": {
+        "low": {
+          "type": "number",
+          "format": "double",
+          "description": "The low end."
+        },
+        "high": {
+          "type": "number",
+          "format": "double",
+          "description": "The high end."
+        },
+        "currency": {
+          "type": "string",
+          "description": "The currency, such as `USD`."
+        },
+        "public_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When this fact became public; for a fact from a filing, this is the filing's `public_at`."
+        }
+      },
+      "required": [
+        "low",
+        "high",
+        "currency",
+        "public_at"
+      ],
+      "description": "A price range per share, with when it became public."
+    },
+    "OfferingDateFact": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "string",
+          "format": "date",
+          "description": "The date."
+        },
+        "public_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When this fact became public; for a fact from a filing, this is the filing's `public_at`."
+        }
+      },
+      "required": [
+        "value",
+        "public_at"
+      ],
+      "description": "A date fact of an offering, with when it became public."
+    },
+    "StockOfferingFiling": {
+      "type": "object",
+      "properties": {
+        "accession": {
+          "type": "string",
+          "description": "The SEC accession number."
+        },
+        "form": {
+          "type": "string",
+          "description": "The SEC form type, such as `S-1`."
+        },
+        "public_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the SEC made it public."
+        }
+      },
+      "required": [
+        "accession",
+        "form",
+        "public_at"
+      ],
+      "description": "A public filing of an offering's registration."
     },
     "CryptoDailyBar": {
       "type": "object",
@@ -2125,6 +3664,1279 @@
         "temporarily_closed",
         "closed",
         "removed"
+      ]
+    },
+    "SportsGameSummary": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The game's page URL, `https://world.epochal.com/sports/<league>/games/<game>`."
+        },
+        "date": {
+          "type": "string",
+          "format": "date",
+          "description": "The scoreboard date."
+        },
+        "season_type": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/SportsSeasonType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Whether the game is in the preseason, the regular season or the postseason. `null` for a\nleague that does not have one, such as soccer."
+        },
+        "start": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time",
+          "description": "When the game starts. `null` when the time is not set."
+        },
+        "status": {
+          "$ref": "#/components/schemas/SportsGameStatus",
+          "description": "Where the game stands at the time asked."
+        },
+        "status_detail": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The clock or result, such as `8:27 - 1st Quarter` or `Final/OT`. `null` when none."
+        },
+        "venue": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The venue as captured. `null` when unknown."
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Notes such as `World Series - Game 4`."
+        },
+        "neutral_site": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Whether the game is at a neutral site. `null` when unknown."
+        },
+        "sides": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SportsSide"
+          },
+          "description": "Both sides, home first. Empty in an individual sport."
+        },
+        "entrants": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SportsEntrant"
+          },
+          "description": "The athletes of an individual event, best placed first. Empty in a team sport."
+        },
+        "period": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int64",
+          "minimum": 0,
+          "maximum": 65535,
+          "description": "The last period played (a set, round or lap) of an individual event. `null` in a team sport\nor before play."
+        },
+        "method": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "How a bout ended, such as `KO/TKO: Punches`. `null` outside combat sports or before the result."
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The tournament, Grand Prix or fight card of an individual event. `null` in a team sport."
+        },
+        "end_date": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date",
+          "description": "The last scheduled day of an event over several days; `date` is its first. `null` otherwise."
+        },
+        "season": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/SportsSeason"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The season the game belongs to. Absent in a payload stored before the field existed."
+        }
+      },
+      "required": [
+        "id",
+        "date",
+        "season_type",
+        "start",
+        "status",
+        "status_detail",
+        "venue",
+        "notes",
+        "neutral_site",
+        "sides",
+        "entrants",
+        "period",
+        "method",
+        "name",
+        "end_date"
+      ],
+      "description": "A game in a list."
+    },
+    "SportsStandingsGroup": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The group's name, such as `Western Conference` or `Driver Standings`. `null` when unnamed."
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SportsStandingsRow"
+          },
+          "description": "The rows, by rank where the sport gives one, else by wins."
+        }
+      },
+      "required": [
+        "name",
+        "rows"
+      ],
+      "description": "A group of a table."
+    },
+    "SportsLeadersGroup": {
+      "type": "object",
+      "properties": {
+        "season_type": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/SportsSeasonType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The part of the season. `null` for a league that does not have one, such as soccer."
+        },
+        "stats": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SportsLeaderStat"
+          },
+          "description": "Each statistic's leaders, by statistic name."
+        }
+      },
+      "required": [
+        "season_type",
+        "stats"
+      ],
+      "description": "The leaders of one part of a season."
+    },
+    "SportsSeasonType": {
+      "description": "Which part of its season a game belongs to.",
+      "type": "string",
+      "x-extensible-enum": [
+        "preseason",
+        "regular",
+        "postseason"
+      ]
+    },
+    "SportsGameStatus": {
+      "description": "Where a game stands.",
+      "type": "string",
+      "x-extensible-enum": [
+        "scheduled",
+        "in_progress",
+        "final",
+        "postponed",
+        "canceled",
+        "suspended"
+      ]
+    },
+    "SportsSide": {
+      "type": "object",
+      "properties": {
+        "team": {
+          "$ref": "#/components/schemas/EntityRef",
+          "description": "The team."
+        },
+        "home_away": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/SportsHomeAway"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`null` at a neutral site or when not known."
+        },
+        "score": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int64",
+          "minimum": 0,
+          "description": "The score at the time asked. `null` before play."
+        },
+        "winner": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Whether the side won. `null` until the game is final."
+        },
+        "periods": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "description": "The score of each period so far, in order. Empty before play or when there are none.",
+          "default": []
+        }
+      },
+      "required": [
+        "team",
+        "home_away",
+        "score",
+        "winner",
+        "periods"
+      ],
+      "description": "One side of a game."
+    },
+    "SportsEntrant": {
+      "type": "object",
+      "properties": {
+        "athlete": {
+          "$ref": "#/components/schemas/EntityRef",
+          "description": "The athlete; `id` is `null` for a doubles pair."
+        },
+        "place": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int64",
+          "minimum": 0,
+          "description": "The finishing place once final: 1 for the winner; a race's classified position; a golfer's\nplace, shared on a tie. `null` where the sport does not rank."
+        },
+        "to_par": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int64",
+          "description": "A golfer's score to par: `-25`, or `0` for even. `null` outside stroke play."
+        },
+        "periods": {
+          "type": "array",
+          "items": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "description": "Each period's score: a tennis set's games, a golf round to par. `null` for a period not played."
+        },
+        "winner": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Whether the athlete won. `null` until the event is final."
+        }
+      },
+      "required": [
+        "athlete",
+        "place",
+        "to_par",
+        "periods",
+        "winner"
+      ],
+      "description": "One athlete of an individual event."
+    },
+    "SportsPeriodScores": {
+      "type": "object",
+      "properties": {
+        "team": {
+          "$ref": "#/components/schemas/EntityRef",
+          "description": "The team."
+        },
+        "scores": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64"
+          },
+          "description": "The score of each period so far, in order."
+        }
+      },
+      "required": [
+        "team",
+        "scores"
+      ],
+      "description": "One side's score in each period."
+    },
+    "SportsBoxLine": {
+      "type": "object",
+      "properties": {
+        "team": {
+          "$ref": "#/components/schemas/EntityRef",
+          "description": "The athlete's team."
+        },
+        "athlete": {
+          "$ref": "#/components/schemas/EntityRef",
+          "description": "The athlete."
+        },
+        "group": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/SportsStatGroup"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The statistics group. `null` when the sport has none."
+        },
+        "stats": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SportsStat"
+          },
+          "description": "The line. Empty for a player who did not play."
+        }
+      },
+      "required": [
+        "team",
+        "athlete",
+        "group",
+        "stats"
+      ],
+      "description": "One athlete's statistics in a game."
+    },
+    "SportsKeyEvent": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "$ref": "#/components/schemas/SportsKeyEventKind",
+          "description": "What happened."
+        },
+        "label": {
+          "type": "string",
+          "description": "The moment as it is worded in the game, such as `Goal - Header`."
+        },
+        "clock": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The game clock, such as `45'+2'`. `null` when none."
+        },
+        "team": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/EntityRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The team it concerns. `null` when none."
+        },
+        "athletes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/EntityRef"
+          },
+          "description": "The athletes involved, in order of involvement: the scorer, then the assist, for a goal."
+        },
+        "scoring": {
+          "type": "boolean",
+          "description": "Whether the moment scored."
+        },
+        "own_goal": {
+          "type": "boolean",
+          "description": "Whether it was an own goal."
+        },
+        "penalty_kick": {
+          "type": "boolean",
+          "description": "Whether it was a penalty kick."
+        },
+        "shootout": {
+          "type": "boolean",
+          "description": "Whether it was in a shootout."
+        },
+        "yellow_card": {
+          "type": "boolean",
+          "description": "Whether it was a yellow card."
+        },
+        "red_card": {
+          "type": "boolean",
+          "description": "Whether it was a red card."
+        }
+      },
+      "required": [
+        "kind",
+        "label",
+        "clock",
+        "team",
+        "athletes",
+        "scoring",
+        "own_goal",
+        "penalty_kick",
+        "shootout",
+        "yellow_card",
+        "red_card"
+      ],
+      "description": "A goal, a card or another key moment of a game."
+    },
+    "SportsRecord": {
+      "type": "object",
+      "properties": {
+        "season": {
+          "$ref": "#/components/schemas/SportsSeason",
+          "description": "The season of the table."
+        },
+        "wins": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int64",
+          "minimum": 0,
+          "description": "Games won. `null` when not known."
+        },
+        "losses": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int64",
+          "minimum": 0,
+          "description": "Games lost. `null` when not known."
+        },
+        "stats": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SportsStat"
+          },
+          "description": "The table's other columns."
+        },
+        "group": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The table group the team sits in, such as a conference. Left out when the table has none."
+        },
+        "rank": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int64",
+          "minimum": 0,
+          "description": "The team's place in its group (1 is first), by the table's rank. Left out when it has\nnone."
+        },
+        "group_size": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int64",
+          "minimum": 0,
+          "description": "How many teams the group lists. Left out with `rank`."
+        }
+      },
+      "required": [
+        "season",
+        "wins",
+        "losses",
+        "stats"
+      ],
+      "description": "A team's line in the newest table at the time asked."
+    },
+    "SportsRosterEntry": {
+      "type": "object",
+      "properties": {
+        "athlete": {
+          "$ref": "#/components/schemas/EntityRef",
+          "description": "The player; `id` is `null` when the athlete has no page."
+        },
+        "position": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The position, such as `G`. `null` when unknown."
+        },
+        "jersey": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The jersey number as written (`00` differs from `0`). `null` when unknown."
+        },
+        "status": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/SportsRosterStatus"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The player's roster status. `null` when unknown."
+        }
+      },
+      "required": [
+        "athlete",
+        "position",
+        "jersey",
+        "status"
+      ],
+      "description": "A player on a team's roster."
+    },
+    "SportsInjury": {
+      "type": "object",
+      "properties": {
+        "athlete": {
+          "$ref": "#/components/schemas/EntityRef",
+          "description": "The player; `id` is `null` when the athlete has no page."
+        },
+        "position": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The position, such as `G`. `null` when unknown."
+        },
+        "status": {
+          "type": "string",
+          "description": "The status as published, such as `Out`, `Day-To-Day` or `Questionable`."
+        },
+        "injury": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The injury, such as `Knee`. `null` when none is given."
+        },
+        "side": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The side, such as `Left`. `null` when none is given."
+        },
+        "detail": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The detail, such as `Sprain`. `null` when none is given."
+        },
+        "expected_return": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date",
+          "description": "The expected return date as published, which may be after the time asked. `null` when none."
+        },
+        "comment": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The report's short comment. `null` when none."
+        }
+      },
+      "required": [
+        "athlete",
+        "position",
+        "status",
+        "injury",
+        "side",
+        "detail",
+        "expected_return",
+        "comment"
+      ],
+      "description": "A player's injury note as the league's injury report published it."
+    },
+    "SportsAthleteSeason": {
+      "type": "object",
+      "properties": {
+        "season": {
+          "$ref": "#/components/schemas/SportsSeason",
+          "description": "The season."
+        },
+        "team": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/EntityRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The team the figures are for. `null` for the athlete's total over every team of the season."
+        },
+        "group": {
+          "type": "string",
+          "description": "The league's stat group, such as `averages`, `totals`, `passing` or `goaltender`."
+        },
+        "stats": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SportsStat"
+          },
+          "description": "The headline statistics of the group, as the league's season table lists them."
+        },
+        "as_of": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date",
+          "description": "The date these figures were published: a finished season's last game, or the latest update for the\nseason in progress. `null` when unknown."
+        }
+      },
+      "required": [
+        "season",
+        "team",
+        "group",
+        "stats",
+        "as_of"
+      ],
+      "description": "One athlete's headline statistics for one season, stat group and team."
+    },
+    "SportsAthleteLines": {
+      "type": "object",
+      "properties": {
+        "lines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SportsAthleteLine"
+          },
+          "description": "The lines. Empty on a range the athlete did not play in."
+        }
+      },
+      "required": [
+        "lines"
+      ],
+      "description": "An athlete's box-score lines over a date range, oldest first."
+    },
+    "StockMinuteClose": {
+      "type": "object",
+      "properties": {
+        "time": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The start of the minute."
+        },
+        "close": {
+          "type": "number",
+          "format": "double",
+          "description": "The last price in the minute."
+        }
+      },
+      "required": [
+        "time",
+        "close"
+      ],
+      "description": "The close of one minute."
+    },
+    "OfferingStatus": {
+      "description": "Where an offering stands.\n\n- `filed`: The registration statement is public.\n- `range_set`: A price range is public.\n- `priced`: The offer price is public.\n- `postponed`: The listing was put off.\n- `withdrawn`: The registration was withdrawn.",
+      "type": "string",
+      "x-extensible-enum": [
+        "filed",
+        "range_set",
+        "priced",
+        "postponed",
+        "withdrawn"
+      ]
+    },
+    "SportsStandingsRow": {
+      "type": "object",
+      "properties": {
+        "team": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/EntityRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The team. `null` on an athlete's row."
+        },
+        "athlete": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/EntityRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The athlete of an individual sport's row, such as a Formula 1 driver. `null` on a team's row."
+        },
+        "wins": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int64",
+          "minimum": 0,
+          "description": "Games won. `null` when not known."
+        },
+        "losses": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int64",
+          "minimum": 0,
+          "description": "Games lost. `null` when not known."
+        },
+        "stats": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SportsStat"
+          },
+          "description": "The table's other columns, such as `streak` or `points`."
+        }
+      },
+      "required": [
+        "team",
+        "athlete",
+        "wins",
+        "losses",
+        "stats"
+      ],
+      "description": "One team's or athlete's line in a table."
+    },
+    "SportsLeaderStat": {
+      "type": "object",
+      "properties": {
+        "stat": {
+          "type": "string",
+          "description": "The statistic in snake_case, such as `points`, `home_runs` or `passing_yards`."
+        },
+        "leaders": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SportsLeader"
+          },
+          "description": "The leaders, best first, at most 25."
+        }
+      },
+      "required": [
+        "stat",
+        "leaders"
+      ],
+      "description": "One statistic and the athletes who lead it."
+    },
+    "SportsHomeAway": {
+      "description": "Whether a side plays at home.",
+      "type": "string",
+      "x-extensible-enum": [
+        "home",
+        "away"
+      ]
+    },
+    "SportsStatGroup": {
+      "description": "A group of box-score statistics.",
+      "type": "string",
+      "x-extensible-enum": [
+        "passing",
+        "rushing",
+        "receiving",
+        "defensive",
+        "fumbles",
+        "interceptions",
+        "kick_returns",
+        "punt_returns",
+        "kicking",
+        "punting",
+        "batting",
+        "pitching",
+        "forwards",
+        "defenses",
+        "goalies",
+        "general"
+      ]
+    },
+    "SportsStat": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/components/schemas/SportsStatName",
+          "description": "The statistic, such as `field_goals_made` or `streak`."
+        },
+        "value": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double",
+          "description": "The value as a number. `null` when the figure is not a number, such as `L1`, `19-4` or `-`."
+        },
+        "text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The figure as shown, such as `+97`, `16:11`, `L1` or `19-4`. `null` only when there is\nnone."
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/SportsStatUnit"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The unit of `value`. `null` for a count or a unitless number."
+        }
+      },
+      "required": [
+        "name",
+        "value",
+        "text",
+        "unit"
+      ],
+      "description": "One statistic: a table column or a box-score figure, named the same way in every sport."
+    },
+    "SportsKeyEventKind": {
+      "description": "What happened at a key moment of a game.",
+      "type": "string",
+      "x-extensible-enum": [
+        "goal",
+        "goal_header",
+        "goal_volley",
+        "goal_free_kick",
+        "own_goal",
+        "penalty_scored",
+        "penalty_saved",
+        "penalty_missed",
+        "penalty_hit_woodwork",
+        "yellow_card",
+        "red_card",
+        "substitution",
+        "kickoff",
+        "halftime",
+        "start_2nd_half",
+        "end_regular_time",
+        "end_match",
+        "start_shootout",
+        "start_delay",
+        "end_delay",
+        "var_goal_awarded",
+        "var_goal_not_awarded",
+        "var_penalty_awarded",
+        "var_penalty_not_awarded",
+        "var_red_card_upgrade"
+      ]
+    },
+    "SportsRosterStatus": {
+      "description": "A player's roster status.",
+      "type": "string",
+      "x-extensible-enum": [
+        "active",
+        "practice_squad",
+        "day_to_day",
+        "free_agent"
+      ]
+    },
+    "SportsAthleteLine": {
+      "type": "object",
+      "properties": {
+        "game_id": {
+          "type": "string",
+          "description": "The game page's URL."
+        },
+        "date": {
+          "type": "string",
+          "format": "date",
+          "description": "The game's scoreboard date."
+        },
+        "team": {
+          "$ref": "#/components/schemas/EntityRef",
+          "description": "The team the athlete played for."
+        },
+        "stats": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SportsStat"
+          },
+          "description": "The line, as in the game's box score."
+        }
+      },
+      "required": [
+        "game_id",
+        "date",
+        "team",
+        "stats"
+      ],
+      "description": "One athlete's statistics in one game."
+    },
+    "SportsLeader": {
+      "type": "object",
+      "properties": {
+        "rank": {
+          "type": "integer",
+          "description": "The place, 1 for the leader.",
+          "minimum": 0,
+          "format": "int64"
+        },
+        "athlete": {
+          "$ref": "#/components/schemas/EntityRef",
+          "description": "The athlete."
+        },
+        "team": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/EntityRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The athlete's team at the time asked. `null` when the roster does not name one."
+        },
+        "value": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double",
+          "description": "The figure as a number. A percentage is on a 0 to 100 scale."
+        },
+        "text": {
+          "type": "string",
+          "description": "The figure as shown: a percentage ends in `%`, a whole total has no decimals, and any other\nfigure is shown as is, such as `29.8`."
+        }
+      },
+      "required": [
+        "rank",
+        "athlete",
+        "team",
+        "value",
+        "text"
+      ],
+      "description": "One athlete's place in a statistic."
+    },
+    "SportsStatName": {
+      "type": "string",
+      "description": "A statistic's snake_case name, such as `field_goals_made` or `streak`.",
+      "x-extensible-enum": [
+        "adj_qbr",
+        "advanced",
+        "appearances",
+        "assists",
+        "at_bats",
+        "avg",
+        "avg_points_against",
+        "avg_points_for",
+        "away",
+        "behinds",
+        "blocked_shots",
+        "blocks",
+        "bonus_points",
+        "bonus_points_losing",
+        "bonus_points_try",
+        "bounces",
+        "centre_clearances",
+        "championship_pts",
+        "clangers",
+        "clean_breaks",
+        "clincher",
+        "completions",
+        "contested_marks",
+        "contested_possessions",
+        "conversion_goals",
+        "deductions",
+        "defensive_rebounds",
+        "defensive_touchdowns",
+        "differential",
+        "disposal_efficiency",
+        "disposals",
+        "division_games_behind",
+        "division_losses",
+        "division_percent",
+        "division_record",
+        "division_tied",
+        "division_ties",
+        "division_win_percent",
+        "division_wins",
+        "drop_goals_converted",
+        "earned_runs",
+        "era",
+        "even_strength_saves",
+        "even_strength_time_on_ice",
+        "extra_points_attempted",
+        "extra_points_made",
+        "faceoff_percent",
+        "faceoffs_lost",
+        "faceoffs_won",
+        "field_goal_pct",
+        "field_goals_attempted",
+        "field_goals_made",
+        "form",
+        "fouls",
+        "fouls_committed",
+        "fouls_suffered",
+        "free_throws_attempted",
+        "free_throws_made",
+        "frees_against",
+        "frees_for",
+        "fumbles",
+        "fumbles_lost",
+        "fumbles_recovered",
+        "games_ahead",
+        "games_behind",
+        "games_bye",
+        "games_drawn",
+        "games_lost",
+        "games_played",
+        "games_won",
+        "giveaways",
+        "goal_accuracy",
+        "goal_assists",
+        "goals",
+        "goals_against",
+        "goals_conceded",
+        "gross_avg_punt_yards",
+        "handballs",
+        "hitouts",
+        "hits",
+        "home",
+        "home_losses",
+        "home_runs",
+        "home_ties",
+        "home_wins",
+        "hurries",
+        "innings",
+        "inside_fifties",
+        "interception_touchdowns",
+        "interception_yards",
+        "interceptions",
+        "intradivision",
+        "intraleague",
+        "kick_return_touchdowns",
+        "kick_return_yards",
+        "kick_returns",
+        "kicks",
+        "last_ten_games",
+        "league_win_percent",
+        "lineout_won_steal",
+        "lineouts_won",
+        "locked_div_rank",
+        "long_field_goal_made",
+        "long_kick_return",
+        "long_punt",
+        "long_punt_return",
+        "long_reception",
+        "long_rushing",
+        "losses",
+        "magic_number_division",
+        "magic_number_wildcard",
+        "marks",
+        "marks_inside_fifty",
+        "mauls_total",
+        "mauls_won",
+        "metres",
+        "minutes",
+        "missed_tackles",
+        "offensive_rebounds",
+        "offload",
+        "offsides",
+        "on_base_pct",
+        "one_percenters",
+        "ot_losses",
+        "ot_wins",
+        "overall",
+        "overtime_losses",
+        "overtime_wins",
+        "own_goals",
+        "passes",
+        "passes_defended",
+        "passing_attempts",
+        "passing_touchdowns",
+        "passing_yards",
+        "penalties",
+        "penalties_conceded",
+        "penalty_goals",
+        "penalty_kill_pct",
+        "penalty_minutes",
+        "percentage",
+        "pitches",
+        "playoff_percent",
+        "playoff_seed",
+        "plus_minus",
+        "point_differential",
+        "points",
+        "points_against",
+        "points_diff",
+        "points_difference",
+        "points_for",
+        "possession",
+        "power_play_goals",
+        "power_play_opportunities",
+        "power_play_pct",
+        "power_play_saves",
+        "power_play_time_on_ice",
+        "ppg",
+        "punt_return_touchdowns",
+        "punt_return_yards",
+        "punt_returns",
+        "punt_yards",
+        "punts",
+        "punts_inside_20",
+        "qb_hits",
+        "qb_rating",
+        "rank",
+        "rank_change",
+        "rbis",
+        "rebound_fifties",
+        "rebounds",
+        "receiving_targets",
+        "receiving_touchdowns",
+        "receiving_yards",
+        "receptions",
+        "red_cards",
+        "reg_losses",
+        "reg_wins",
+        "road",
+        "road_losses",
+        "road_ties",
+        "road_wins",
+        "rot_losses",
+        "rot_wins",
+        "rucks_total",
+        "rucks_won",
+        "runs",
+        "rushing_attempts",
+        "rushing_touchdowns",
+        "rushing_yards",
+        "sack_yards_lost",
+        "sacks",
+        "save_pct",
+        "saves",
+        "score_involvements",
+        "scrums_total",
+        "scrums_won",
+        "shifts",
+        "shootout_goals",
+        "shootout_losses",
+        "shootout_saves",
+        "shootout_shots_against",
+        "shootout_wins",
+        "short_handed_saves",
+        "short_handed_time_on_ice",
+        "shots_against",
+        "shots_faced",
+        "shots_missed",
+        "shots_on_target",
+        "shots_total",
+        "slug_avg",
+        "solo_tackles",
+        "steals",
+        "stoppage_clearances",
+        "streak",
+        "strikeouts",
+        "strikes",
+        "sub_ins",
+        "tackles",
+        "tackles_for_loss",
+        "tackles_inside_fifty",
+        "takeaways",
+        "territory",
+        "three_point_field_goals_attempted",
+        "three_point_field_goals_made",
+        "ties",
+        "time_on_ice",
+        "times_short_handed",
+        "total_clearances",
+        "total_goals",
+        "total_kicking_points",
+        "total_lineouts",
+        "total_shots",
+        "total_tackles",
+        "touchbacks",
+        "tries",
+        "tries_against",
+        "tries_difference",
+        "tries_for",
+        "try_assists",
+        "turnover_knock_on",
+        "turnovers",
+        "uncontested_marks",
+        "uncontested_possessions",
+        "vs_ap_top_25",
+        "vs_conf",
+        "vs_div",
+        "vs_usa_ranked_teams",
+        "walks",
+        "wild_card_percent",
+        "win_percent",
+        "wins",
+        "yards_per_kick_return",
+        "yards_per_pass_attempt",
+        "yards_per_punt_return",
+        "yards_per_reception",
+        "yards_per_rush_attempt",
+        "yellow_cards",
+        "ytd_goals"
+      ]
+    },
+    "SportsStatUnit": {
+      "description": "The unit of a statistic's value.\n\n- `pct`: A percentage, 0 to 100.\n- `ratio`: A fraction, 0 to 1.\n- `innings`: Innings, a third for each out: `1.2` innings pitched is 1.667.",
+      "type": "string",
+      "x-extensible-enum": [
+        "seconds",
+        "minutes",
+        "yards",
+        "metres",
+        "pct",
+        "ratio",
+        "innings"
       ]
     }
   }

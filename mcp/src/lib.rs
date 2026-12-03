@@ -11,8 +11,9 @@ use std::sync::Arc;
 
 use axum::Router;
 use chrono::{DateTime, Utc};
+use epochal_api::live::Live;
 use epochal_api::time_portal::TimePortal;
-use epochal_api::time_portal::web::{FetchRequest, FetchResponse, SearchRequest, SearchResponse};
+use epochal_api::web::{FetchRequest, FetchResponse, SearchRequest, SearchResponse, Web};
 use epochal_api::{Client, Error as ApiError};
 use hyper::server::conn::http1;
 use hyper_util::rt::TokioIo;
@@ -45,7 +46,6 @@ const LOOPBACK: [&str; 3] = ["localhost", "127.0.0.1", "::1"];
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(tag = "tool", rename_all = "snake_case")]
 #[non_exhaustive]
-#[expect(clippy::large_enum_variant, reason = "one per web call")]
 pub enum ToolCall {
     /// A `web_search` call.
     Search {
@@ -86,12 +86,13 @@ impl fmt::Debug for Observer {
     }
 }
 
-/// `web_search` and `web_fetch` held to one instant, from [`Tools::time_portal`]. Implements rmcp's
+/// `web_search` and `web_fetch` over the live web, from [`Tools::live`], or held to one instant,
+/// from [`Tools::time_portal`]. Both modes show the agent the same tools. Implements rmcp's
 /// [`ServerHandler`]; serve it with [`serve_stdio`](Self::serve_stdio) or mount
 /// [`http_router`](Self::http_router).
 #[derive(Clone, Debug)]
 pub struct Tools {
-    portal: TimePortal,
+    mode: Mode,
     allowed_hosts: Vec<String>,
     observer: Option<Observer>,
     tool_router: ToolRouter<Self>,
@@ -100,7 +101,7 @@ pub struct Tools {
 /// Configures [`Tools`]. Anything not set takes its default when [`build`](Self::build) runs.
 #[derive(Debug)]
 pub struct ToolsBuilder {
-    as_of: DateTime<Utc>,
+    as_of: Option<DateTime<Utc>>,
     client: Option<Client>,
     allowed_hosts: Vec<String>,
     observer: Option<Observer>,
@@ -137,8 +138,12 @@ impl ToolsBuilder {
             Some(client) => client,
             None => Client::builder().build()?,
         };
+        let mode = match self.as_of {
+            Some(as_of) => Mode::TimePortal(client.time_portal(as_of)),
+            None => Mode::Live(client.live()),
+        };
         Ok(Tools {
-            portal: client.time_portal(self.as_of),
+            mode,
             allowed_hosts: LOOPBACK
                 .map(String::from)
                 .into_iter()
@@ -170,16 +175,60 @@ struct FetchArgs {
     max_characters: Option<u32>,
 }
 
+/// Where the tools' calls go: the live web, or the time portal held to an instant.
+#[derive(Clone, Debug)]
+enum Mode {
+    Live(Live),
+    TimePortal(TimePortal),
+}
+
+impl Mode {
+    async fn search(&self, request: &SearchRequest) -> Result<SearchResponse, ApiError> {
+        match self {
+            Mode::Live(live) => live.search(request).await,
+            Mode::TimePortal(portal) => portal.search(request).await,
+        }
+    }
+
+    async fn fetch(&self, request: &FetchRequest) -> Result<FetchResponse, ApiError> {
+        match self {
+            Mode::Live(live) => live.fetch(request).await,
+            Mode::TimePortal(portal) => portal.fetch(request).await,
+        }
+    }
+
+    fn as_of(&self) -> Option<DateTime<Utc>> {
+        match self {
+            Mode::Live(live) => live.as_of(),
+            Mode::TimePortal(portal) => Web::as_of(portal),
+        }
+    }
+}
+
 impl Tools {
+    /// A builder for tools over the live web. Answers are shown with each page's published date.
+    pub fn live() -> ToolsBuilder {
+        Self::builder(None)
+    }
+
     /// A builder for tools over the time portal, held to `as_of`. Answers are shown to the agent
     /// with no timestamps.
     pub fn time_portal(as_of: DateTime<Utc>) -> ToolsBuilder {
+        Self::builder(Some(as_of))
+    }
+
+    fn builder(as_of: Option<DateTime<Utc>>) -> ToolsBuilder {
         ToolsBuilder {
             as_of,
             client: None,
             allowed_hosts: Vec::new(),
             observer: None,
         }
+    }
+
+    /// The instant the tools are held to; `None` over the live web.
+    pub fn as_of(&self) -> Option<DateTime<Utc>> {
+        self.mode.as_of()
     }
 
     /// The tools' names, descriptions and input schemas, as MCP lists them.
@@ -263,8 +312,9 @@ impl Tools {
                 .clamp(1, MAX_RESULTS),
         );
         request.domains = args.domains.unwrap_or_default();
-        let response = self.portal.search(&request).await;
-        let (result, response) = settle(WEB_SEARCH, response, |r| Ok(text::search(r, false)));
+        let response = self.mode.search(&request).await;
+        let dated = self.as_of().is_none();
+        let (result, response) = settle(WEB_SEARCH, response, |r| Ok(text::search(r, dated)));
         self.observe(ToolCall::Search { request, response });
         result
     }
@@ -280,8 +330,9 @@ impl Tools {
                 .unwrap_or(DEFAULT_CHARACTERS)
                 .clamp(1, MAX_CHARACTERS),
         );
-        let response = self.portal.fetch(&request).await;
-        let (result, response) = settle(WEB_FETCH, response, |p| text::fetch(p, false));
+        let response = self.mode.fetch(&request).await;
+        let dated = self.as_of().is_none();
+        let (result, response) = settle(WEB_FETCH, response, |p| text::fetch(p, dated));
         self.observe(ToolCall::Fetch { request, response });
         result
     }

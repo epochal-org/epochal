@@ -1,10 +1,11 @@
 //! `Entity::typed` on the guide's example of each type, copied into `spec/examples`.
 
 use epochal_api::chrono::{DateTime, NaiveDate, Utc};
-use epochal_api::time_portal::entities::{
-    Currency, FundingRoundType, PlaceState, TypedEntity, WeatherStatus, Weekday,
+use epochal_api::entities::{
+    Currency, FundingRoundType, PlaceState, SecurityType, Sport, SportsGameStatus, SportsPage,
+    TradingSession, TypedEntity, WeatherStatus, Weekday,
 };
-use epochal_api::time_portal::web::{Entity, SearchResponse};
+use epochal_api::web::{Entity, SearchResponse};
 use serde_json::{Value, json};
 
 const ORGANIZATION: &str = include_str!("../../spec/examples/organization.json");
@@ -13,6 +14,7 @@ const PLACE: &str = include_str!("../../spec/examples/place.json");
 const CRYPTO: &str = include_str!("../../spec/examples/crypto.json");
 const WEATHER: &str = include_str!("../../spec/examples/weather.json");
 const STOCK: &str = include_str!("../../spec/examples/stock.json");
+const SPORTS: &str = include_str!("../../spec/examples/sports.json");
 
 fn example(text: &str) -> Value {
     serde_json::from_str(text).unwrap()
@@ -115,6 +117,67 @@ fn weather_reads_into_its_model() {
 }
 
 #[test]
+fn a_stock_reads_into_its_model() {
+    let TypedEntity::Stock(stock) = entity(example(STOCK)).typed().unwrap() else {
+        panic!("not a stock");
+    };
+    assert_eq!(stock.name, "Apple Inc.");
+    assert_eq!(stock.security_type, Some(SecurityType::CommonStock));
+    assert_eq!(stock.identifiers.ticker.as_deref(), Some("AAPL"));
+    assert_eq!(stock.issuer.unwrap().id, None);
+    let latest = stock.latest.unwrap();
+    assert_eq!(latest.date, NaiveDate::from_ymd_opt(2026, 11, 12).unwrap());
+    assert_eq!(latest.close, Some(354.88));
+    let intraday = stock.intraday.unwrap();
+    assert_eq!(intraday.session, TradingSession::Regular);
+    assert_eq!(intraday.price, 356.1);
+    assert_eq!(intraday.ohlc, None);
+    assert_eq!(stock.chart.unwrap().prices.len(), 2);
+    assert_eq!(stock.offering, None);
+}
+
+#[test]
+fn a_sports_league_reads_into_its_model() {
+    let TypedEntity::Sports(league) = entity(example(SPORTS)).typed().unwrap() else {
+        panic!("not a sports league");
+    };
+    assert_eq!(league.page, SportsPage::League);
+    assert_eq!(league.name, "NBA");
+    assert_eq!(league.sport, Sport::Basketball);
+    assert_eq!(
+        league.latest_game_day,
+        NaiveDate::from_ymd_opt(2026, 11, 19)
+    );
+    assert!(league.team.is_none());
+    let games = league.games.unwrap().games;
+    let [game] = games.as_slice() else {
+        panic!("{games:?}");
+    };
+    assert_eq!(game.status, SportsGameStatus::Final);
+    assert_eq!(game.sides[0].score, Some(118));
+    assert_eq!(game.sides[0].periods, [28, 31, 25, 26, 8]);
+    assert_eq!(league.standings.unwrap().groups[0].rows[0].wins, Some(11));
+}
+
+#[test]
+fn a_null_among_an_entrants_period_scores_stays_in_place() {
+    let mut sent = example(SPORTS);
+    sent["properties"]["games"]["games"][0]["entrants"] = json!([{
+        "athlete": {"id": null, "name": "A. Golfer"},
+        "place": 1,
+        "to_par": -2,
+        "periods": [-2, null, 0.5],
+        "winner": null,
+    }]);
+
+    let TypedEntity::Sports(league) = entity(sent).typed().unwrap() else {
+        panic!("not a sports league");
+    };
+    let games = league.games.unwrap().games;
+    assert_eq!(games[0].entrants[0].periods, [Some(-2.0), None, Some(0.5)]);
+}
+
+#[test]
 fn a_type_this_version_does_not_model_keeps_its_properties() {
     let index = json!({
         "id": "https://world.epochal.com/index/spx",
@@ -123,24 +186,21 @@ fn a_type_this_version_does_not_model_keeps_its_properties() {
         "updated_at": "2026-11-20T21:00:00Z",
         "properties": {"name": "S&P 500", "level": 6012.5},
     });
-    for sent in [index, example(STOCK)] {
-        let kind = sent["type"].as_str().unwrap().to_owned();
-        let read = entity(sent.clone());
+    let read = entity(index.clone());
 
-        assert_eq!(
-            read.typed().unwrap(),
-            TypedEntity::Unknown {
-                kind,
-                schema_version: read.schema_version,
-                properties: sent["properties"].clone(),
-            }
-        );
-    }
+    assert_eq!(
+        read.typed().unwrap(),
+        TypedEntity::Unknown {
+            kind: "index".to_owned(),
+            schema_version: read.schema_version,
+            properties: index["properties"].clone(),
+        }
+    );
 }
 
 #[test]
 fn a_layout_newer_than_this_version_keeps_its_properties() {
-    for text in [ORGANIZATION, PERSON, PLACE, CRYPTO, WEATHER] {
+    for text in [ORGANIZATION, PERSON, PLACE, STOCK, CRYPTO, WEATHER, SPORTS] {
         let current = example(text);
         let mut newer = current.clone();
         newer["schema_version"] = json!(current["schema_version"].as_u64().unwrap() + 1);

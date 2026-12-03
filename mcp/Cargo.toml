@@ -1,6 +1,6 @@
 [package]
 name = "epochal-mcp"
-description = "MCP server giving an agent Epochal's web search and web fetch, held to a past instant by the time portal."
+description = "MCP server giving an agent Epochal's web search and web fetch, over the live web or held to a past instant by the time portal."
 version = { workspace = true }
 readme = "README.md"
 exclude = ["BUILD.bazel"]

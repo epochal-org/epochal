@@ -1,12 +1,13 @@
 //! `/v1/time-portal`: the web, and Linux sandboxes, held to a past instant. Every call is a method
-//! of [`TimePortal`], from [`Client::time_portal`].
+//! of [`TimePortal`], from [`Client::time_portal`]. Its search and fetch take and return the same
+//! types as the live web's, from [`Client::live`]; [`Web`](crate::web::Web) is what the two share.
 
 use chrono::{DateTime, Utc};
 use reqwest::{Method, RequestBuilder};
 
 use crate::client::{Client, with_as_of};
 
-pub mod entities;
+pub use crate::entities;
 pub mod sandbox;
 pub mod web;
 

@@ -4,8 +4,7 @@ neither can drift from the spec; ``tests`` fail when a model file is stale.
     python scripts/entities.py
 
 ``spec/entities.json`` holds the schemas the models are made from, and ``spec/examples/`` the
-entity guide's example of each type, plus ``stock.json``, a type the public API no longer serves,
-for the unknown-type tests. To copy them again from a checkout of the API docs (a directory
+entity guide's example of each type. To copy them again from a checkout of the API docs (a directory
 holding ``openapi.yaml`` and ``guides/``) after the spec changes, then regenerate:
 
     uv run --with pyyaml scripts/entities.py --refresh <docs>/content
@@ -27,7 +26,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = ROOT / "spec/entities.json"
 EXAMPLES = ROOT / "spec/examples"
-RUST = ROOT / "api/src/time_portal/entities.rs"
+RUST = ROOT / "api/src/entities.rs"
 PYTHON = ROOT / "python/api/src/epochal/api/entities.py"
 HEADER = (
     "Generated from spec/entities.json by python/scripts/entities.py; "
@@ -157,6 +156,16 @@ class _Item:
                 self.parse = "_str"
             return
         kind, fmt = schema["type"], schema.get("format")
+        if isinstance(kind, list):
+            nullable = "null" in kind
+            [kind] = [k for k in kind if k != "null"]
+            inner = _Item({**schema, "type": kind}, schemas)
+            self.rust, self.python, self.parse = inner.rust, inner.python, inner.parse
+            if nullable:
+                self.rust = f"Option<{inner.rust}>"
+                self.python = f"{inner.python} | None"
+                self.parse = f"lambda v: _opt({inner.parse}, v)"
+            return
         if kind == "string" and fmt == "date-time":
             self.rust, self.python, self.parse = (
                 "DateTime<Utc>",
@@ -195,7 +204,7 @@ def _version(kind: str, text: str) -> int:
     """The layout version ``schema_version``'s description names for ``kind``, such as "`1` for
     every type", or one named for ``kind`` alone ("`<n>` for `<kind>`")."""
     named = {k: int(v) for v, k in re.findall(r"`(\d+)` for `(\w+)`", text)}
-    other = re.search(r"`(\d+)` for every (?:other )?type", text)
+    other = re.search(r"`(\d+)` for (?:every|all) (?:other )?types?", text)
     if kind in named:
         return named[kind]
     if other:
@@ -337,7 +346,7 @@ def python() -> str:
     schemas, types = _load()
     out = [
         f'"""The typed layout of each public entity type\'s ``properties``, from\n'
-        f":attr:`epochal.api.time_portal.Entity.typed`. Every enum is open: a value this version\n"
+        f":attr:`epochal.api.web.Entity.typed`. Every enum is open: a value this version\n"
         f'doesn\'t name reads as the ``str`` sent.\n\n{HEADER}\n"""\n\n',
         "from __future__ import annotations\n\n",
         "import datetime as dt\nimport enum\nimport math\nfrom collections.abc import Callable\n",
@@ -420,7 +429,7 @@ def python() -> str:
     out.append(
         '"""An entity\'s ``properties``, read into the class its ``type`` names. It holds\n'
         "``properties`` only: ``id``, ``type``, ``schema_version`` and ``updated_at`` stay on the\n"
-        ":class:`~epochal.api.time_portal.Entity`. Fields this version doesn't model are left\n"
+        ":class:`~epochal.api.web.Entity`. Fields this version doesn't model are left\n"
         'out; ``Entity.properties`` keeps them."""\n'
     )
     out.append("\n_READERS: dict[tuple[str, int], Callable[[dict[str, Any]], TypedEntity]] = {\n")

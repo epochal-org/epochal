@@ -1,14 +1,12 @@
-//! `fetch`: a page as it stood at `--as-of`.
+//! `fetch`: a page, live or as it stood at `--as-of`.
 
 use anyhow::Result;
 use clap::Args as ClapArgs;
-use epochal_api::Client;
-use epochal_api::time_portal::web::{FetchRequest, FetchResponse, PageStatus};
+use epochal_api::web::{FetchRequest, FetchResponse, PageStatus, Web};
 use epochal_mcp::text;
 use serde::Serialize;
 
-use super::{Command, Done};
-use crate::cli::AsOfArgs;
+use super::{Done, WebCommand};
 use crate::output::Report;
 use crate::output::trace::Trace;
 
@@ -18,9 +16,8 @@ const UNREAD: i32 = 1;
 
 #[derive(ClapArgs)]
 pub struct Args {
+    /// The page to read: a full http or https URL
     url: String,
-    #[command(flatten)]
-    as_of: AsOfArgs,
     /// The most characters of content, 1 to 1,000,000
     #[arg(long, default_value_t = 20_000, value_parser = clap::value_parser!(u32).range(1..=1_000_000))]
     max_characters: u32,
@@ -30,17 +27,13 @@ pub struct Args {
 #[serde(transparent)]
 pub struct Fetched(FetchResponse);
 
-impl Command for Args {
+impl WebCommand for Args {
     type Report = Fetched;
 
-    async fn run(self, trace: Option<Trace>) -> Result<Done<Fetched>> {
+    async fn run(self, web: &impl Web, trace: Option<Trace>) -> Result<Done<Fetched>> {
         let mut request = FetchRequest::new(self.url);
         request.max_characters = Some(self.max_characters);
-        let page = Client::builder()
-            .build()?
-            .time_portal(self.as_of.as_of)
-            .fetch(&request)
-            .await?;
+        let page = web.fetch(&request).await?;
         if let Some(mut trace) = trace {
             trace.answer(OP, &page);
         }

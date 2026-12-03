@@ -1,0 +1,213 @@
+{
+  "id": "https://world.epochal.com/sports/quBt17ss0HA",
+  "type": "sports",
+  "schema_version": 1,
+  "updated_at": "2026-11-20T05:41:12Z",
+  "properties": {
+    "page": "league",
+    "name": "NBA",
+    "sport": "basketball",
+    "country_code": "US",
+    "season": {
+      "label": "2026-27"
+    },
+    "latest_game_day": "2026-11-19",
+    "next_game_day": "2026-11-20",
+    "games": {
+      "games": [
+        {
+          "id": "https://world.epochal.com/sports/quBt17ss0HA/games/caP2QxLE7J0",
+          "date": "2026-11-19",
+          "season": {
+            "label": "2026-27"
+          },
+          "season_type": "regular",
+          "start": "2026-11-20T00:30:00Z",
+          "status": "final",
+          "status_detail": "Final/OT",
+          "venue": "TD Garden",
+          "notes": [],
+          "neutral_site": false,
+          "sides": [
+            {
+              "team": {
+                "id": "https://world.epochal.com/sports/quBt17ss0HA/teams/mtqng9nMCHU",
+                "name": "Boston Celtics"
+              },
+              "home_away": "home",
+              "score": 118,
+              "winner": false,
+              "periods": [
+                28,
+                31,
+                25,
+                26,
+                8
+              ]
+            },
+            {
+              "team": {
+                "id": "https://world.epochal.com/sports/quBt17ss0HA/teams/2UCk_XHD8JY",
+                "name": "Detroit Pistons"
+              },
+              "home_away": "away",
+              "score": 121,
+              "winner": true,
+              "periods": [
+                30,
+                24,
+                29,
+                27,
+                11
+              ]
+            }
+          ],
+          "entrants": [],
+          "period": null,
+          "method": null,
+          "name": null,
+          "end_date": null
+        }
+      ]
+    },
+    "standings": {
+      "season": {
+        "label": "2026-27"
+      },
+      "groups": [
+        {
+          "name": "Eastern Conference",
+          "rows": [
+            {
+              "team": {
+                "id": "https://world.epochal.com/sports/quBt17ss0HA/teams/2UCk_XHD8JY",
+                "name": "Detroit Pistons"
+              },
+              "athlete": null,
+              "wins": 11,
+              "losses": 3,
+              "stats": [
+                {
+                  "name": "games_behind",
+                  "value": null,
+                  "text": "-",
+                  "unit": null
+                },
+                {
+                  "name": "home",
+                  "value": null,
+                  "text": "6-1",
+                  "unit": null
+                },
+                {
+                  "name": "playoff_seed",
+                  "value": 1,
+                  "text": "1",
+                  "unit": null
+                },
+                {
+                  "name": "point_differential",
+                  "value": 97,
+                  "text": "+97",
+                  "unit": null
+                },
+                {
+                  "name": "streak",
+                  "value": null,
+                  "text": "W4",
+                  "unit": null
+                },
+                {
+                  "name": "win_percent",
+                  "value": 0.786,
+                  "text": ".786",
+                  "unit": "ratio"
+                }
+              ]
+            },
+            {
+              "team": {
+                "id": "https://world.epochal.com/sports/quBt17ss0HA/teams/mtqng9nMCHU",
+                "name": "Boston Celtics"
+              },
+              "athlete": null,
+              "wins": 9,
+              "losses": 5,
+              "stats": [
+                {
+                  "name": "games_behind",
+                  "value": 2,
+                  "text": "2",
+                  "unit": null
+                },
+                {
+                  "name": "home",
+                  "value": null,
+                  "text": "5-3",
+                  "unit": null
+                },
+                {
+                  "name": "playoff_seed",
+                  "value": 4,
+                  "text": "4",
+                  "unit": null
+                },
+                {
+                  "name": "point_differential",
+                  "value": 41,
+                  "text": "+41",
+                  "unit": null
+                },
+                {
+                  "name": "streak",
+                  "value": null,
+                  "text": "L1",
+                  "unit": null
+                },
+                {
+                  "name": "win_percent",
+                  "value": 0.643,
+                  "text": ".643",
+                  "unit": "ratio"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "leaders": {
+      "season": {
+        "label": "2026-27"
+      },
+      "groups": [
+        {
+          "season_type": "regular",
+          "stats": [
+            {
+              "stat": "points",
+              "leaders": [
+                {
+                  "rank": 1,
+                  "athlete": {
+                    "id": "https://world.epochal.com/sports/quBt17ss0HA/athletes/qNfhTKT20Ao",
+                    "name": "Cade Cunningham"
+                  },
+                  "team": {
+                    "id": "https://world.epochal.com/sports/quBt17ss0HA/teams/2UCk_XHD8JY",
+                    "name": "Detroit Pistons"
+                  },
+                  "value": 29.8,
+                  "text": "29.8"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "game": null,
+    "team": null,
+    "athlete": null
+  }
+}

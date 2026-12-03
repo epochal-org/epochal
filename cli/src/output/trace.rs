@@ -70,7 +70,7 @@ impl Trace {
 mod tests {
     use std::fs;
 
-    use epochal_api::time_portal::web::SearchRequest;
+    use epochal_api::web::SearchRequest;
     use serde_json::json;
     use tempfile::tempdir;
 

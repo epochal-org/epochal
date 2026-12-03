@@ -6,6 +6,7 @@ mod run;
 mod search;
 
 use anyhow::Result;
+use epochal_api::web::Web;
 
 pub use fetch::Args as FetchArgs;
 pub use run::Args as RunArgs;
@@ -20,6 +21,14 @@ pub trait Command {
     type Report: Report;
 
     async fn run(self, trace: Option<Trace>) -> Result<Done<Self::Report>>;
+}
+
+/// A web subcommand, the same under `live` and `time-portal`: it runs on whichever [`Web`] it is
+/// given, so the two differ only in where their calls go.
+pub trait WebCommand {
+    type Report: Report;
+
+    async fn run(self, web: &impl Web, trace: Option<Trace>) -> Result<Done<Self::Report>>;
 }
 
 /// A command's report, and the exit code it ends with.

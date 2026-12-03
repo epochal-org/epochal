@@ -11,6 +11,7 @@ use crate::output::Format;
 /// Where and how a command writes its result.
 #[derive(Args, Clone, Debug)]
 pub struct OutputArgs {
+    /// How to write the result: text for reading, or json for the API's whole answer
     #[arg(long, value_enum, global = true, default_value_t)]
     pub format: Format,
     /// Write the result here instead of stdout

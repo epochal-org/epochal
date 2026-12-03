@@ -1,8 +1,8 @@
 # epochal-api
 
-Rust client for the [Epochal](https://epochal.com) API. Its one module today is the Time Portal:
-web search, web fetch and sandboxes held to a past instant, so nothing published or crawled after
-it is used.
+Rust client for the [Epochal](https://epochal.com) API: web search and web fetch over the live web,
+and the Time Portal, which holds web search, web fetch and sandboxes to a past instant, so nothing
+published or crawled after it is used.
 
 Each method is one API call. Waiting, polling and retries are left to the caller; for sandboxes
 that do all three, use [`epochal-sandbox`](https://crates.io/crates/epochal-sandbox).
@@ -22,14 +22,30 @@ override them.
 ## Example
 
 ```rust,no_run
+use std::time::Duration;
+
 use epochal_api::chrono::{TimeZone, Utc};
-use epochal_api::time_portal::web::{FetchRequest, PageStatus, SearchRequest};
+use epochal_api::web::{FetchRequest, Location, PageStatus, SearchRequest};
 use epochal_api::Client;
 
 #[tokio::main]
 async fn main() -> Result<(), epochal_api::Error> {
+    let client = Client::builder().build()?;
+
+    // The live web.
+    let live = client.live();
+    let mut search = SearchRequest::new("fed rate decision");
+    search.location = Some(Location::Country("US".into()));
+    for hit in &live.search(&search).await?.results {
+        println!("{} {} {:?}", hit.title, hit.url, hit.published_at);
+    }
+    let mut fresh = FetchRequest::new("https://www.federalreserve.gov/");
+    fresh.max_age = Some(Duration::from_secs(3600));
+    println!("{}", live.fetch(&fresh).await?.title);
+
+    // The same calls, held to an instant.
     let as_of = Utc.with_ymd_and_hms(2025, 3, 12, 0, 0, 0).unwrap();
-    let portal = Client::builder().build()?.time_portal(as_of);
+    let portal = client.time_portal(as_of);
 
     let found = portal.search(&SearchRequest::new("fed rate decision")).await?;
     for hit in &found.results {
@@ -52,19 +68,30 @@ async fn main() -> Result<(), epochal_api::Error> {
 
 ## What's in it
 
-`Client` holds the key and the connection pool; each API module is a handle from it.
-`client.time_portal(as_of)` returns a `TimePortal` held to `as_of`, whose methods are the time
-portal's calls:
+`Client` holds the key and the connection pool; each way the API serves the web is a handle from
+it, `client.live()` or `client.time_portal(as_of)`.
 
-- **Web:** `search`, `fetch` (a page as markdown, with its metadata) and `page` (the archived
-  document itself), each held to the portal's `as_of`. A page that could not be read is `Ok`, with
-  `status` `PageStatus::Error` and the site's reason in `page_error`. Request and response types
-  are in `time_portal::web`.
+- **Live web:** `client.live()` returns a `live::Live`, whose `search` and `fetch` (a page as
+  markdown, with its metadata) read the web as it is now. The request and response types, shared
+  with the time portal, are in `web`. `SearchRequest` has `location` (`Location::Country` or
+  `Location::Point`) and `published_before`, and `FetchRequest` has `max_age`, how old a cached
+  copy may be (`Duration::ZERO` reads the page fresh); these three are for the live web only.
+- **Time Portal:** `client.time_portal(as_of)` returns a `TimePortal` held to `as_of`, whose
+  methods are the time portal's calls. Its `search` and `fetch` take the same `SearchRequest` and
+  `FetchRequest` and return the same `SearchResponse` and `FetchResponse`, with `as_of` set (it is
+  `None` from the live web); they refuse the live-only fields with `Error::InvalidArgument`, before
+  any request. `page` returns the archived document itself. `time_portal::web` re-exports the
+  shared types beside `Document`.
+- **Either:** `Live` and `TimePortal` both implement `web::Web` (`search`, `fetch` and `as_of`,
+  `None` for the live web), so code written once, such as `async fn research(web: &impl Web)`,
+  takes either.
+- **Pages:** a page that could not be read is `Ok`, with `status` `PageStatus::Error` and the
+  site's reason in `page_error`.
 - **Entities:** a `search` result that is a `https://world.epochal.com/` page carries its entity in
   `results[i].entity` (`None` on every other result), and `fetch` returns such a page's entity in
   `entity`. `SearchResponse.entities` is reserved; entities come on `results[i].entity`.
   `entity.properties` is the JSON as sent; `entity.typed()` reads it into a `TypedEntity`: one model
-  per public type (organization, person, place, crypto, weather) from `time_portal::entities`, or
+  per public type (organization, person, place, crypto, weather) from `entities`, or
   `TypedEntity::Unknown` with the JSON for a type, or a `schema_version` of one, this version
   doesn't model. Their enums are open: a new value is `Other(value)`.
 - **Sandboxes:** `create_sandbox`, `get_sandbox`, `list_sandboxes`, `terminate_sandbox`,
@@ -81,8 +108,8 @@ portal's calls:
 - **Newer servers:** a search category this version doesn't name is `Category::Other(name)`, and
   `SearchRequest` and `FetchRequest` have an `extra` map of fields sent as given, so a new search
   or fetch option needs no new release.
-- **Connections:** `Client` and `TimePortal` are cheap to clone, and clones share one connection
-  pool. Redirects are never followed, so the key never leaves for another host.
+- **Connections:** `Client`, `Live` and `TimePortal` are cheap to clone, and clones share one
+  connection pool. Redirects are never followed, so the key never leaves for another host.
 
 `chrono` is re-exported, so `as_of` instants need no extra dependency.
 

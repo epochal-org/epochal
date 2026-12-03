@@ -3,6 +3,55 @@
 Every package in this repository shares one version. Each release lists what changed for users,
 grouped by package, breaking changes first.
 
+## v0.2.0
+
+Live web search and fetch, beside the Time Portal. The Time Portal's search and fetch take and
+return the same types, so code that reads results works on either.
+
+### Breaking
+
+- `SearchResponse.as_of` and `FetchResponse.as_of` are optional: set by the Time Portal, `None`
+  from the live web. Rust: `Option<String>`, was `String`. Python: `datetime | None`, now the
+  last field of each dataclass, after the ones without a default.
+
+### Rust
+
+- `epochal-api`: `client.live()` returns a `live::Live`, whose `search` and `fetch` call the live
+  web, beside `client.time_portal(as_of)`. Both implement the new `web::Web` trait (`search`,
+  `fetch`, `as_of`), for code that takes either. The types they share are in the new `web`
+  module, which `time_portal::web` re-exports; `SearchRequest` gains `location`
+  (`Location::Country` or `Location::Point`) and `published_before`, and `FetchRequest` gains
+  `max_age`, sent as `Cache-Control: max-age`. `TimePortal::search` and `TimePortal::fetch` refuse
+  these three with `Error::InvalidArgument`, before any request. `entities` moves to the crate root;
+  `time_portal::entities` still names it. `ClientBuilder::build` refuses a base URL that is not
+  `http://` or `https://`, as the Python client does, instead of failing each call.
+- `epochal-api`: `Entity::typed` reads `stock` and `sports` entities into the new
+  `TypedEntity::Stock` (`StockProperties`) and `TypedEntity::Sports` (`SportsProperties`); they
+  were `TypedEntity::Unknown`.
+- `epochal-mcp`: `epochal-mcp --live` serves the live web. The mode is named, `--live` or
+  `--time-portal <INSTANT>`; giving neither is an error, so a server meant to be held to the past
+  never serves today's web by an omission. An instant after now is refused at startup, by
+  `epochal-mcp --time-portal` and `epochal time-portal --as-of` alike, rather than on every call. In the library, `Tools::live()` builds the tools
+  over the live web, and `Tools::as_of` says which mode they are in. Both modes list the same
+  tools; live answers show each page's published date.
+- `epochal-cli`: `epochal live search` and `epochal live fetch` read the live web, with the same
+  flags and output as `epochal time-portal search` and `fetch`, less `--as-of`. `run` stays under
+  `time-portal`.
+
+### Python
+
+- `epochal-api`: `client.live()` returns a `Live` (`AsyncLive` from an `AsyncClient`), whose
+  `search` and `fetch` call the live web with the same arguments as the Time Portal's plus
+  `location` (a country code or a `Location` point) and `published_before` on search, and
+  `max_age` on fetch. Like `TimePortal` it has `as_of`, always `None`. `Live` is in the new
+  `epochal.api.live` module, and the types it shares with the time portal in the new
+  `epochal.api.web`; `epochal.api.time_portal` still exports them.
+- `epochal-api`: `search` refuses a bare `str` for `domains`, `exclude_domains`, `languages` or
+  `categories` with `InvalidArgumentError`; it was sent one character per entry.
+- `epochal-api`: `Entity.typed` reads `stock` and `sports` entities into the new
+  `StockProperties` and `SportsProperties`; they were `UnknownProperties`.
+- `epochal-sandbox`: requires `epochal-api` 0.2.
+
 ## v0.1.3
 
 One Rust fix. No changes to the Python packages or the binaries.

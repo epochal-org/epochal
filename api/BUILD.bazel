@@ -4,7 +4,7 @@ package(default_visibility = ["//visibility:public"])
 
 cargo_package()
 
-exports_files(["src/time_portal/entities.rs"])
+exports_files(["src/entities.rs"])
 
 cargo_library(
     name = "epochal_api",
@@ -23,6 +23,7 @@ cargo_library(
     for test in [
         "client",
         "entities",
+        "live",
         "sandbox",
     ]
 ]

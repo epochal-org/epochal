@@ -1,26 +1,31 @@
-//! `epochal-mcp`: Epochal's web tools over MCP on stdio or streamable HTTP. Its one mode is the
-//! time portal: web search and web fetch held to a past instant.
+//! `epochal-mcp`: Epochal's web tools over MCP on stdio or streamable HTTP, over the live web or
+//! through the time portal, held to a past instant.
 
 use std::error::Error;
 use std::io;
 use std::net::{Ipv4Addr, SocketAddr};
+use std::process::ExitCode;
 
 use clap::error::ErrorKind;
-use clap::{CommandFactory, Parser};
+use clap::{ArgGroup, CommandFactory, Parser};
 use epochal_api::chrono::{DateTime, Utc};
 use epochal_mcp::{Tools, parse_as_of};
 use tokio::net::TcpListener;
 use tracing_subscriber::EnvFilter;
 
-/// Serves `web_search` and `web_fetch` over MCP, held to the `--time-portal` instant. Reads the
-/// API key from EPOCHAL_API_KEY and the API's address from EPOCHAL_BASE_URL.
+/// Serves `web_search` and `web_fetch` over MCP, over the live web (`--live`) or held to the
+/// `--time-portal` instant. Reads the API key from EPOCHAL_API_KEY and the API's address from
+/// EPOCHAL_BASE_URL.
 #[derive(Debug, Parser)]
-#[command(version)]
+#[command(version, group(ArgGroup::new("web").required(true).args(["live", "time_portal"])))]
 struct Args {
+    /// Serve the live web.
+    #[arg(long)]
+    live: bool,
     /// Serve the web through the time portal as it stood at this instant: RFC 3339, an HTTP-date
     /// or YYYY-MM-DD (the end of that UTC day).
     #[arg(long, value_name = "INSTANT", value_parser = parse_as_of)]
-    time_portal: DateTime<Utc>,
+    time_portal: Option<DateTime<Utc>>,
     /// How to serve: `stdio`, or `http:[HOST:]PORT` for streamable HTTP under /mcp. A bare port
     /// listens on 127.0.0.1 only.
     #[arg(long, value_name = "TRANSPORT", default_value = "stdio", value_parser = parse_serve)]
@@ -52,7 +57,7 @@ fn parse_serve(text: &str) -> Result<Serve, String> {
 }
 
 #[tokio::main]
-async fn main() -> Result<(), Box<dyn Error>> {
+async fn main() -> ExitCode {
     tracing_subscriber::fmt()
         .with_env_filter(EnvFilter::from_default_env())
         .with_writer(io::stderr)
@@ -66,9 +71,21 @@ async fn main() -> Result<(), Box<dyn Error>> {
             )
             .exit();
     }
-    let tools = Tools::time_portal(args.time_portal)
-        .with_allowed_hosts(args.allow_host)
-        .build()?;
+    match run(args).await {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("Error: {error}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+async fn run(args: Args) -> Result<(), Box<dyn Error>> {
+    let tools = match args.time_portal {
+        Some(as_of) => Tools::time_portal(as_of),
+        None => Tools::live(),
+    };
+    let tools = tools.with_allowed_hosts(args.allow_host).build()?;
     let Serve::Http(addr) = args.serve else {
         return Ok(tools.serve_stdio().await?);
     };
@@ -98,6 +115,20 @@ mod tests {
             );
         }
         assert_eq!(parse_serve("stdio"), Ok(Serve::Stdio));
+    }
+
+    #[test]
+    fn the_web_is_named_once_live_or_held_to_an_instant() {
+        let parse = |args: &[&str]| Args::try_parse_from([&["epochal-mcp"], args].concat());
+        let live = parse(&["--live"]).unwrap();
+        assert_eq!((live.live, live.time_portal), (true, None));
+        let held = parse(&["--time-portal", "2025-03-12"]).unwrap();
+        assert_eq!(held.time_portal, parse_as_of("2025-03-12").ok());
+        assert!(parse(&[]).is_err(), "neither");
+        assert!(
+            parse(&["--live", "--time-portal", "2025-03-12"]).is_err(),
+            "both"
+        );
     }
 
     #[test]

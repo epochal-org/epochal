@@ -147,6 +147,23 @@ class Entity:
 
 
 @dataclass(frozen=True, slots=True)
+class Location:
+    """Where the user a live search is for is, as a point, optionally pinned to a country. A bare
+    country is a two-letter ISO 3166-1 code passed as a ``str``, such as ``"US"``."""
+
+    latitude: float
+    """Degrees north, -90 to 90."""
+    longitude: float
+    """Degrees east, -180 to 180."""
+    country: str | None = None
+    """A two-letter ISO 3166-1 code, such as ``US``."""
+
+    def to_json(self) -> dict[str, Any]:
+        point: dict[str, Any] = {"latitude": self.latitude, "longitude": self.longitude}
+        return point if self.country is None else point | {"country": self.country}
+
+
+@dataclass(frozen=True, slots=True)
 class SearchResult:
     """One search result."""
 
@@ -181,22 +198,23 @@ class SearchResult:
 
 @dataclass(frozen=True, slots=True)
 class SearchResponse:
-    """Web search results, ranked best first."""
+    """Web search results, ranked best first, from live search or the time portal."""
 
-    as_of: dt.datetime
     request_id: str
     """Identifies the request in Epochal's logs; quote it when reporting a problem."""
     results: list[SearchResult]
     entities: list[Entity] = field(default_factory=list)
     """Reserved; entities come on :attr:`SearchResult.entity`."""
+    as_of: dt.datetime | None = None
+    """The instant the time portal held the search to; ``None`` from live search."""
 
     @classmethod
     def from_json(cls, j: dict[str, Any]) -> SearchResponse:
         return cls(
-            as_of=_wire.parse_instant(j["as_of"]),
             request_id=j["request_id"],
             results=[SearchResult.from_json(r) for r in j["results"]],
             entities=[Entity.from_json(e) for e in j.get("entities") or ()],
+            as_of=_wire.parse_optional_instant(j.get("as_of")),
         )
 
 
@@ -206,8 +224,8 @@ class PageError:
 
     message: str
     http_status_code: int | None = None
-    """The status the site answered with; ``None`` when no site answered or nothing is archived at
-    the as-of instant."""
+    """The status the site answered with; ``None`` when no site answered or, in the time portal,
+    nothing is archived at the as-of instant."""
 
     def __str__(self) -> str:
         if self.http_status_code is None:
@@ -217,11 +235,10 @@ class PageError:
 
 @dataclass(frozen=True, slots=True)
 class FetchResponse:
-    """A page as markdown with its metadata. A page that could not be read is still a response,
-    and is billed: ``status`` is :attr:`PageStatus.ERROR`, ``page_error`` says why and ``content``
-    is empty."""
+    """A page as markdown with its metadata, from live fetch or the time portal. A page that could
+    not be read is still a response, and is billed: ``status`` is :attr:`PageStatus.ERROR`,
+    ``page_error`` says why and ``content`` is empty."""
 
-    as_of: dt.datetime
     request_id: str
     url: str
     final_url: str
@@ -241,12 +258,14 @@ class FetchResponse:
     language: str | None = None
     entity: Entity | None = None
     """The entity this ``https://world.epochal.com/`` URL is the page of."""
+    as_of: dt.datetime | None = None
+    """The instant the time portal held the read to; ``None`` from live fetch."""
 
     @classmethod
     def from_json(cls, j: dict[str, Any]) -> FetchResponse:
         error, entity = j.get("page_error"), j.get("entity")
         return cls(
-            as_of=_wire.parse_instant(j["as_of"]),
+            as_of=_wire.parse_optional_instant(j.get("as_of")),
             request_id=j["request_id"],
             url=j["url"],
             final_url=j["final_url"],

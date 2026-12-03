@@ -1,10 +1,10 @@
-//! Answers as text. The agent's carry no timestamps at all: a date it sees could lie past the
-//! instant it believes is today, or tell it what today is. `dated` adds each published date, for a
-//! reader who is not held to the instant.
+//! Answers as text. An agent held to a past instant sees no timestamps at all: a date it sees could
+//! lie past the instant it believes is today, or tell it what today is. `dated` adds each published
+//! date, for a reader who is not held to an instant.
 
 use std::fmt::Write;
 
-use epochal_api::time_portal::web::{FetchResponse, PageStatus, SearchResponse};
+use epochal_api::web::{FetchResponse, PageStatus, SearchResponse};
 
 /// Each result numbered, with its title, URL, published date if `dated`, and snippet.
 pub fn search(reply: &SearchResponse, dated: bool) -> String {
