@@ -1,0 +1,182 @@
+[
+ {
+  "ticker": "KXANTHROPICDOD-28",
+  "title": "Will Anthropic PBC win Anthropic PBC v. U.S. Department of War et al.?",
+  "rules": "If Anthropic PBC has achieved the superior outcome in the trial-level resolution of Anthropic PBC v. U.S. Department of War et al. (originally filed in the U.S. District Court, Northern District of California), then the market resolves to Yes.\nAnthropic PBC achieves the superior outcome through the following exclusive hierarchy:\n\nNet Monetary Recovery (Highest Priority): Anthropic PBC achieves the superior outcome if they receive a larger net monetary award than all opposing parties combined (after offsetting any awards against Anthropic PBC). Attorney's fees and costs are excluded.\n\nSubstantive Legal Victory (Second Priority): If no net monetary advantage exists, Anthropic PBC achieves the superior outcome if they prevail on claims seeking the largest dollar amount of relief in their original pleadings, or if relief amounts are equal, on the greater number of primary causes of action.\n\nCase Termination Advantage (Third Priority): If the case terminates without substantive judgment, Anthropic PBC achieves the superior outcome if (as defendant) all claims are dismissed with prejudice, or (as plaintiff) opposing parties voluntarily dismiss all claims with prejudice. All other termination scenarios result in no superior outcome for any party.\n\nSettlements: Superior outcome if net payment flows to Anthropic PBC; no superior outcome if payment flows from Anthropic PBC; no party achieves superior outcome if terms are sealed or undisclosed.\n\nKey exclusions: Applies only to trial-level resolution — specifically excludes all appeals processes. Procedural victories alone do not constitute superior outcomes.",
+  "close": "2026-08-28",
+  "as_of": "2026-08-21T01:00:00Z",
+  "outcome": 1.0,
+  "market_p": 0.585
+ },
+ {
+  "ticker": "KXICELANDREF-26AUG29-YES",
+  "title": "Will Yes win the 2026 Icelandic referendum on resuming European Union membership negotiations?",
+  "rules": "If Yes wins the 2026 Icelandic referendum on resuming European Union membership negotiations, then the market resolves to Yes.\nFor referenda/plebiscites, the specified option must achieve the required threshold per applicable law (simple majority, supermajority, dual majority, turnout requirements). If multiple thresholds exist (e.g., majority of votes AND majority of states), all must be met. Failure to meet turnout requirements results in No.\n\nThis market may resolve early once a consensus of designated media sources has declared a winner. See full rules for details.",
+  "close": "2026-08-30",
+  "as_of": "2026-08-23T18:00:00Z",
+  "outcome": 0.0,
+  "market_p": 0.43
+ },
+ {
+  "ticker": "KXMAPRIMARY-08D26-SLYN",
+  "title": "Will Stephen Lynch be the Democratic nominee for MA-08?",
+  "rules": "If Stephen Lynch wins the nomination for the Democratic Party to contest the 2026 MA-08 House seat, then the market resolves to Yes.",
+  "close": "2026-09-02",
+  "as_of": "2026-08-26T14:00:00Z",
+  "outcome": 1.0,
+  "market_p": 0.7
+ },
+ {
+  "ticker": "KXRIPRIMARY-02R26-SSKO",
+  "title": "Will Stephen Skoly be the Republican nominee for RI-02?",
+  "rules": "If Stephen Skoly wins the nomination for the Republican Party to contest the 2026 RI-02 House seat, then the market resolves to Yes.",
+  "close": "2026-09-10",
+  "as_of": "2026-09-03T01:00:00Z",
+  "outcome": 0.0,
+  "market_p": 0.77
+ },
+ {
+  "ticker": "KXGPT-OPEN-26OCT01",
+  "title": "Will OpenAI release GPT-6 before Oct 1, 2026?",
+  "rules": "If OpenAI releases A model called GPT-6 or greater before Oct 1, 2026, then the market resolves to Yes.\nRelease must be to the public, outside of a closed beta, though limiting it to a high-cost subscription tier is acceptable.",
+  "close": "2026-09-07",
+  "as_of": "2026-08-31T15:00:00Z",
+  "outcome": 1.0,
+  "market_p": 0.35
+ },
+ {
+  "ticker": "KXCBRATEHIKE-27-FED",
+  "title": "Will the Federal Reserve raise the target range for the federal funds rate before 2027?",
+  "rules": "If the Federal Reserve raising the target range for the federal funds rate is confirmed by the relevant Source Agency after Issuance and before Jan 1, 2027, then the market resolves to Yes.\nA rate increase qualifies whether announced at a scheduled or unscheduled policy meeting. Forward guidance, speeches, projections, dissents, meeting minutes, analyst forecasts, or market-implied probabilities do not qualify unless the central bank officially announces an increase in the applicable policy rate.\n\nThe market resolves based on the official announcement date of the rate increase, not the effective date, unless the announcement does not specify a decision date, in which case the effective date will be used.\n\nIf the named central bank changes its monetary policy framework, renames its policy rate, or replaces the applicable policy rate before Jan. 1, 2027, the Exchange will use the central bank’s new main policy interest rate that is most directly comparable to the rate specified above.",
+  "close": "2026-09-17",
+  "as_of": "2026-09-10T13:00:00Z",
+  "outcome": 1.0,
+  "market_p": 0.75
+ },
+ {
+  "ticker": "KXMTGSWITCH-27JAN",
+  "title": "Will Marjorie Taylor Greene leave the Republican party?",
+  "rules": "If Marjorie Taylor Greene leaves or announces that they are leaving the Republican party before Jan 1, 2027, then the market resolves to Yes.\nIf Marjorie Taylor Greene changes their official party registration from Republican to another party or to independent/unaffiliated status, or announces they are no longer a member of the Republican  party, or is expelled from the Republican  party by official party action, then the market will resolve to Yes.",
+  "close": "2026-09-18",
+  "as_of": "2026-09-11T15:00:00Z",
+  "outcome": 1.0,
+  "market_p": 0.23
+ },
+ {
+  "ticker": "KXBERLINSTATE-26SEP20-CDU",
+  "title": "Will CDU win the 2026 Berlin state election?",
+  "rules": "If CDU wins the 2026 Berlin state election, then the market resolves to Yes.\nFor parliamentary/legislative elections, the winner is the party, coalition, or alliance winning the most seats in the specified chamber. If two parties have the same number of seats, the one entering government will resolve to Yes and all others to No; if both or neither enter government, the one with the higher share of the vote will resolve to Yes and all others to No.\n\nThis market may resolve early once a consensus of designated media sources has declared a winner. See full rules for details.",
+  "close": "2026-09-21",
+  "as_of": "2026-09-14T00:00:00Z",
+  "outcome": 0.0,
+  "market_p": 0.21
+ },
+ {
+  "ticker": "KXSWISSREF-26SEP26-NEU",
+  "title": "Will Neutrality Initiative pass?",
+  "rules": "If the Neutrality Initiative passes as part of the September 2026 Swiss election, then the market resolves to Yes.\nThis market may resolve early once a consensus of designated media sources has declared a winner. See full rules for details.",
+  "close": "2026-09-27",
+  "as_of": "2026-09-20T20:00:00Z",
+  "outcome": 0.0,
+  "market_p": 0.27
+ },
+ {
+  "ticker": "KXSPACEXSTARSHIP-14-26SEP29",
+  "title": "Will SpaceX launch another Starship before Sep 29, 2026?",
+  "rules": "If SpaceX launches Starship flight test number 14 After issuance and before Sep 29, 2026, then the market resolves to Yes.\nFor the purpose of this market, the launch date is the calendar date on which liftoff occurred, measured in the local timezone of the launch site, as publicly confirmed by SpaceX",
+  "close": "2026-09-28",
+  "as_of": "2026-09-21T14:00:00Z",
+  "outcome": 1.0,
+  "market_p": 0.45
+ },
+ {
+  "ticker": "KXBIGBROTHER-26DEC31-DRE",
+  "title": "Will Drew Campbell win Big Brother Season 28?",
+  "rules": "If Drew Campbell are officially declared the winner of Big Brother Season 28, then the market resolves to Yes.\nHow this is resolved\nThe winner must be officially announced in the finale or via official channels immediately following.\nMultiple joint winners each resolve to Yes with split payouts ($1 divided by number of winners).\nIf no winner is declared, all markets resolve to No. \nDisqualifications or withdrawals before the finale resolve to No.\nLater title stripping doesn't affect resolution - the original finale announcement governs.\n\nPayout criteria\nWinners who decline the award still count unless acceptance was a condition of victory.\nFor couples/teams competitions, being part of the winning unit counts.\n\nDoesn't count for payout: Fan favorite or other secondary awards don't count as winning.\n\nThis market and these products have not been endorsed by Big Brother. Any references to Big Brother, or any associated marks are descriptive only and do not indicate an endorsement of this product or any affiliation between Big Brother and Kalshi.",
+  "close": "2026-10-02",
+  "as_of": "2026-09-25T03:00:00Z",
+  "outcome": 0.0,
+  "market_p": 0.5
+ },
+ {
+  "ticker": "KXBRPRESIDENT2-BRPRES26-2-FBOL",
+  "title": "Will Flávio Bolsonaro finish 2nd in the first round of the 2026 Brazilian presidential election?",
+  "rules": "If Flávio Bolsonaro finishes in 2nd place in the first round of the 2026 Brazilian presidential election according to the certified results, then the market resolves to Yes.\nRanking is determined by the specified counting method:\nFor plurality voting: rank is based on vote count or percentage\nFor ranked choice voting: rank is determined by elimination order (runner-up is eliminated in final round for second place)\nFor two-round systems: rank is based on final round results if it proceeds to second round, otherwise first-round totals\nFor proportional representation: rank follows the electoral authority's final seat allocation order\n\nIn case of exact ties, markets resolve proportionally (1/number of tied entities). Write-in candidates achieving the specified rank resolve all named candidate markets to NO unless a specific \"Write-in\" or \"Other\" option exists. Candidates who withdraw or are disqualified after the filing deadline but remain on the ballot are ranked based on votes received. If the election is cancelled or postponed beyond expiration, all markets resolve to NO.",
+  "close": "2026-10-05",
+  "as_of": "2026-09-28T22:00:00Z",
+  "outcome": 0.0,
+  "market_p": 0.78
+ },
+ {
+  "ticker": "KXQCPQSEATS-26OCT05-AL64",
+  "title": "Will the Parti Quebecois win at least 64 seats in the 2026 Quebec general election?",
+  "rules": "If the Parti Quebecois has won at least 64 seats in the 2026 Quebec general election, then the market resolves to Yes.\nParty affiliation is determined by the party under whose banner the candidate was elected, regardless of subsequent changes.\n\nMajority control means more than half of the seats in Quebec's National Assembly, as certified by Élections Québec. Only seats actually contested and filled are counted. By-elections after the main election are included only if seated simultaneously with the rest of the legislature.",
+  "close": "2026-10-09",
+  "as_of": "2026-10-02T14:00:00Z",
+  "outcome": 0.0,
+  "market_p": 0.5
+ },
+ {
+  "ticker": "KXTRUMPMEETM-26NOV01-VPUT",
+  "title": "Will Donald Trump meet (including phone calls) Vladimir Putin in Oct 2026?",
+  "rules": "If Donald Trump and Vladimir Putin meet (including phone calls) in Oct 2026, then the market resolves to Yes.",
+  "close": "2026-10-09",
+  "as_of": "2026-10-02T18:00:00Z",
+  "outcome": 1.0,
+  "market_p": 0.5
+ },
+ {
+  "ticker": "KXALBUMRELEASE-26-TAY",
+  "title": "Will Taylor Swift release a new album in 2026?",
+  "rules": "If Taylor Swift releases a new album in 2026, then the market resolves to Yes.\nA “new album”,  must be an original\ncomposition first released during  2026, including new singles, unreleased\ntracks, or collaborations featuring new material. It may take the form of an LP or EP.\nRe-recordings (unless in a new language), remasters, radio edits, clean or explicit releases\nof the same underlying track(s), remixes, live versions, acoustic versions, instrumentals,\ndemos, alternative takes, “artist version”-style releases, or any other full reproduction of a\nsong already available on Spotify before 2026 does NOT meet the Payout\nCriterion. Additionally, uploading albums that have not previously been available on\nSpotify but have been widely publicly available before time period does NOT meet the\nPayout Criterion for a “new album”",
+  "close": "2026-09-25",
+  "as_of": "2026-09-18T14:00:00Z",
+  "outcome": 1.0,
+  "market_p": 0.66
+ },
+ {
+  "ticker": "KXMAXSHIPSHORMUZ-26OCT01-AL8",
+  "title": "Will the highest daily number of transit calls through the Strait of Hormuz as reported by the IMF PortWatch be at least 8 in Oct 2026?",
+  "rules": "If the highest daily number of transit calls through the Strait of Hormuz as reported by the IMF PortWatch is at least 8 in Oct 2026, then the market resolves to Yes.",
+  "close": "2026-10-14",
+  "as_of": "2026-10-07T14:00:00Z",
+  "outcome": 1.0,
+  "market_p": 0.58
+ },
+ {
+  "ticker": "KXSERBIAPARLI-26JUN30-STUD",
+  "title": "Will Student list win the next Serbian parliamentary election?",
+  "rules": "If Student list wins the next Serbian parliamentary election, then the market resolves to Yes.\nSNS-led list: Any formally registered electoral list containing the Serbian Progressive Party (SNS).\n\nStudent list: Any formally registered electoral list designated as its national parliamentary electoral list by the university students organizing Serbia’s nationwide university blockades, provided that the list does not contain SNS.\n\nFor parliamentary/legislative elections, the winner is the party, coalition, or alliance winning the most seats in the specified chamber. If two parties have the same number of seats, the one entering government will resolve to Yes and all others to No; if both or neither enter government, the one with the higher share of the vote will resolve to Yes and all others to No.\n\nThis market may resolve early once a consensus of designated media sources has declared a winner. See full rules for details.",
+  "close": "2026-10-26",
+  "as_of": "2026-10-19T01:00:00Z",
+  "outcome": 1.0,
+  "market_p": 0.24
+ },
+ {
+  "ticker": "KXBBSINGLE-26OCT31HOU-1T2",
+  "title": "Will \"Housewife\" rank No. 1–2 on Billboard Hot 100?",
+  "rules": "If \"Housewife\" by Tate McRae ranks between No. 1 and No. 2, inclusive on the Billboard Hot 100 for the chart dated Oct 31, 2026, then the market resolves to Yes.\nKalshi is not affiliated, associated, authorized, endorsed by, or in any way officially connected with the Billboard. All trademarks, logos, and brand names are the property of their respective owners.",
+  "close": "2026-10-26",
+  "as_of": "2026-10-19T03:00:00Z",
+  "outcome": 1.0,
+  "market_p": 0.51
+ },
+ {
+  "ticker": "KXBRPRES2MOV-26OCT25-FBOL-P1",
+  "title": "Will the margin of victory for Flávio Bolsonaro in the runoff of the 2026 Brazilian presidential election be between 0% and 3%?",
+  "rules": "If the margin of victory for Flávio Bolsonaro in the runoff of the 2026 Brazilian presidential election is within 0% to 3%, then the market resolves to Yes.\nThe margin of victory is the share of valid votes (votos válidos, excluding blank and null votes) received by the candidate named in the market minus the share received by the other candidate in the runoff if the named candidate wins, or the share of the candidate that finishes first if the named candidate loses. If the named candidate wins, the margin will be positive; if the named candidate loses, the margin will be negative; if the named candidate ties for first place, the margin shall be 0.\n\nEach margin range is inclusive of its lower bound and exclusive of its upper bound, and no rounding shall be applied. For example, for consecutive ranges of 5-6% and 6-7%, a margin of 5.99999% resolves within the 5-6% range, while a margin of exactly 6% resolves within the 6-7% range.",
+  "close": "2026-10-26",
+  "as_of": "2026-10-19T02:00:00Z",
+  "outcome": 0.0,
+  "market_p": 0.33
+ },
+ {
+  "ticker": "KXNEXTPRESSEC-29JAN21-SJEN",
+  "title": "Will Scott Jennings be the next White House Press Secretary of United States?",
+  "rules": "If the first new person to become White House Press Secretary after Issuance is Scott Jennings, then the market resolves to Yes.\nThe market resolves based on who first begins serving as White House Press Secretary, not who is nominated or announced for the role. Acting or interim service counts. If the person serving as White House Press Secretary at Issuance remains in the position through the expiration date, all markets referring to a person resolve to No, and “No new person” resolves to Yes.",
+  "close": "2026-10-09",
+  "as_of": "2026-10-02T20:00:00Z",
+  "outcome": 0.0,
+  "market_p": 0.16
+ }
+]
