@@ -679,7 +679,7 @@
               "type": "null"
             }
           ],
-          "description": "Daily prices for the `from` and `to` the URL asks for, with the splits and dividends in that\nrange.\n`null` without `from`."
+          "description": "Prices for the `from` and `to` the URL asks for, daily or bucketed by `interval`, with the\nsplits and dividends in that range. `null` without `from`."
         },
         "offering": {
           "anyOf": [
@@ -809,7 +809,7 @@
               "type": "null"
             }
           ],
-          "description": "Daily bars for the URL's `from` and `to`. `null` without `from`."
+          "description": "Price rows for the URL's `from` and `to`, daily or bucketed by `interval`. `null` without\n`from`."
         }
       },
       "required": [
@@ -896,6 +896,17 @@
           ],
           "description": "The forecast from the newest run published by the instant. Filled in the default view, for a\n`?date=` of today or a later day that a run covers, and for a `?from=&to=` that ends after\ntoday, with `daily` cut to the range."
         },
+        "days_interval": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/SeriesInterval"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The span of each row of `days`: a local day (`1d`), a calendar week (`1w`) or a calendar\nmonth (`1mo`). A `?from=&to=` longer than 31 days can return weekly or monthly rows. `null`\nmeans `1d`."
+        },
         "days": {
           "type": [
             "array",
@@ -904,7 +915,7 @@
           "items": {
             "$ref": "#/components/schemas/WeatherDay"
           },
-          "description": "The days of `?date=` (one) or `?from=&to=` (each local day of the range up to today),\noldest first. `null` in the default view and for a range that starts after today."
+          "description": "The days of `?date=` (one) or `?from=&to=` (each local day of the range up to today, or\neach week or month when `days_interval` says so), oldest first. `null` in the default view\nand for a range that starts after today."
         }
       },
       "required": [
@@ -1888,12 +1899,23 @@
           "format": "date",
           "description": "The last date asked for, inclusive; the time asked when the URL names none."
         },
+        "interval": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/SeriesInterval"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The span of each row of `bars`: a session (`1d`), a calendar week (`1w`) or a calendar\nmonth (`1mo`). A range longer than 31 days can return weekly or monthly rows. `null` means\n`1d`."
+        },
         "bars": {
           "type": "array",
           "items": {
             "$ref": "#/components/schemas/DailyBar"
           },
-          "description": "One bar per session, oldest first, at most 2,520 (ten years)."
+          "description": "One row per `interval` with a session, oldest first; at most 2,520 daily rows (ten years)."
         },
         "splits": {
           "type": "array",
@@ -1918,7 +1940,7 @@
         "splits",
         "dividends"
       ],
-      "description": "Daily bars over a range, with the corporate actions inside it."
+      "description": "Price rows over a range, daily or bucketed by `interval`, with the corporate actions inside it."
     },
     "StockOffering": {
       "type": "object",
@@ -2326,12 +2348,23 @@
           "format": "date",
           "description": "The last date asked for, inclusive, clipped to the instant."
         },
+        "interval": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/SeriesInterval"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The span of each row of `bars`: a UTC day (`1d`), a calendar week (`1w`) or a calendar\nmonth (`1mo`). A range longer than 31 days can return weekly or monthly rows. `null` means\n`1d`."
+        },
         "bars": {
           "type": "array",
           "items": {
             "$ref": "#/components/schemas/CryptoDailyBar"
           },
-          "description": "One row per day, oldest first."
+          "description": "One row per `interval` with data, oldest first."
         }
       },
       "required": [
@@ -2339,7 +2372,7 @@
         "to",
         "bars"
       ],
-      "description": "Daily bars, one per UTC day with data. The last bar is the partial day when the range reaches\nthe instant."
+      "description": "Price rows, one per UTC day with data, or per calendar week or month with data when\n`interval` says so. The last row is cut short when the range reaches the instant."
     },
     "GeoPoint": {
       "type": "object",
@@ -2424,7 +2457,7 @@
         "date": {
           "type": "string",
           "format": "date",
-          "description": "The local date."
+          "description": "The local date, or the first local date of a weekly or monthly row."
         },
         "status": {
           "anyOf": [
@@ -2435,7 +2468,7 @@
               "type": "null"
             }
           ],
-          "description": "How final the observed figures are. `null` for a date after the instant."
+          "description": "How final the row's observed figures are. `null` for a date after the instant."
         },
         "model_estimate": {
           "type": "boolean",
@@ -2450,7 +2483,7 @@
               "type": "null"
             }
           ],
-          "description": "The highest temperature observed."
+          "description": "The highest temperature observed in the row."
         },
         "low": {
           "anyOf": [
@@ -2461,7 +2494,7 @@
               "type": "null"
             }
           ],
-          "description": "The lowest temperature observed."
+          "description": "The lowest temperature observed in the row."
         },
         "precipitation": {
           "anyOf": [
@@ -2472,7 +2505,7 @@
               "type": "null"
             }
           ],
-          "description": "The day's precipitation."
+          "description": "The row's total precipitation."
         },
         "hourly": {
           "type": [
@@ -2483,6 +2516,30 @@
             "$ref": "#/components/schemas/WeatherReading"
           },
           "description": "The day's observations. Filled only for a `?date=` of a day up to the instant."
+        },
+        "end_date": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date",
+          "description": "The last local date of a weekly or monthly row; `date` is the first. `null` on a daily row."
+        },
+        "n_days": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int64",
+          "minimum": 0,
+          "description": "The number of days reported in the row. `null` on a daily row."
+        },
+        "partial": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Whether the row's calendar week or month is cut short by the range's `from` or `to` or by\nthe instant. `null` on a daily row."
         }
       },
       "required": [
@@ -2494,7 +2551,7 @@
         "precipitation",
         "hourly"
       ],
-      "description": "One local day: `today`, `yesterday`, or a day of `days`."
+      "description": "One local day: `today`, `yesterday`, or a row of `days`. A row of `days` is a calendar week or\nmonth when `days_interval` says so."
     },
     "WeatherForecast": {
       "type": "object",
@@ -3182,27 +3239,27 @@
         "date": {
           "type": "string",
           "format": "date",
-          "description": "The day."
+          "description": "The day, or the first day of the row's sessions in a weekly or monthly row."
         },
         "open": {
           "type": "number",
           "format": "double",
-          "description": "The first price."
+          "description": "The first price of the row."
         },
         "high": {
           "type": "number",
           "format": "double",
-          "description": "The highest price."
+          "description": "The highest price in the row."
         },
         "low": {
           "type": "number",
           "format": "double",
-          "description": "The lowest price."
+          "description": "The lowest price in the row."
         },
         "close": {
           "type": "number",
           "format": "double",
-          "description": "The last price."
+          "description": "The last price of the row."
         },
         "volume": {
           "type": [
@@ -3211,7 +3268,31 @@
           ],
           "format": "int64",
           "minimum": 0,
-          "description": "Units traded. `null` when it is not available."
+          "description": "Units traded in the row. `null` when it is not available."
+        },
+        "end_date": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date",
+          "description": "The last day of the row's sessions; `date` is the first. `null` on a daily row."
+        },
+        "n_days": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int64",
+          "minimum": 0,
+          "description": "The number of sessions with data in the row. `null` on a daily row."
+        },
+        "partial": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Whether the row's calendar week or month is cut short by the range's `from` or `to` or by\nthe time asked. `null` on a daily row."
         }
       },
       "required": [
@@ -3222,7 +3303,7 @@
         "close",
         "volume"
       ],
-      "description": "One day's prices."
+      "description": "One row of a price history: a day's prices, or a week's or month's when the history's\n`interval` says so."
     },
     "StockSplit": {
       "type": "object",
@@ -3392,36 +3473,60 @@
         "date": {
           "type": "string",
           "format": "date",
-          "description": "The UTC day."
+          "description": "The UTC day, or the first UTC day of a weekly or monthly row."
         },
         "open": {
           "type": "number",
           "format": "double",
-          "description": "The first price."
+          "description": "The first price of the row."
         },
         "high": {
           "type": "number",
           "format": "double",
-          "description": "The highest price."
+          "description": "The highest price in the row."
         },
         "low": {
           "type": "number",
           "format": "double",
-          "description": "The lowest price."
+          "description": "The lowest price in the row."
         },
         "close": {
           "type": "number",
           "format": "double",
-          "description": "The last price."
+          "description": "The last price of the row."
         },
         "volume": {
           "type": "number",
           "format": "double",
-          "description": "The coin traded, in coin units to two decimals."
+          "description": "The coin traded in the row, in coin units to two decimals."
         },
         "currency": {
           "$ref": "#/components/schemas/Currency",
           "description": "The currency of the row's prices."
+        },
+        "end_date": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date",
+          "description": "The last UTC day with data in the row; `date` is the first. `null` on a daily row."
+        },
+        "n_days": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int64",
+          "minimum": 0,
+          "description": "The number of UTC days with data in the row. `null` on a daily row."
+        },
+        "partial": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "Whether the row's calendar week or month is cut short by the range's `from` or `to` or by\nthe instant. `null` on a daily row."
         }
       },
       "required": [
@@ -3433,7 +3538,7 @@
         "volume",
         "currency"
       ],
-      "description": "One UTC day's prices, in its `currency`."
+      "description": "One row of a crypto price history, in its `currency`: a UTC day's prices, or a week's or\nmonth's when the history's `interval` says so."
     },
     "Temperature": {
       "type": "object",
@@ -4937,6 +5042,15 @@
         "pct",
         "ratio",
         "innings"
+      ]
+    },
+    "SeriesInterval": {
+      "description": "The span one row of a range covers.\n\n- `1d`: One day, or one session for a stock.\n- `1w`: One calendar week, Monday to Sunday.\n- `1mo`: One calendar month.",
+      "type": "string",
+      "x-extensible-enum": [
+        "1d",
+        "1w",
+        "1mo"
       ]
     }
   }

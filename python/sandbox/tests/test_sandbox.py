@@ -17,7 +17,7 @@ from typing import Any
 
 import pytest
 from epochal.api import APIError, DecodeError, InvalidArgumentError
-from epochal.api.time_portal import ExitReason, FileType, Network, Stream
+from epochal.api.time_portal import ExitReason, FileType, Network, Stream, TimePortalClock
 from epochal.sandbox import CommandError, SandboxNotLiveError, TunnelError, _tunnel
 from epochal.sandbox import _common as c
 from fake_sandbox import FRAME, KEY, NO_BOOT, RANGE_CAP, FakeSandboxApi
@@ -32,6 +32,7 @@ def test_a_box_is_built_as_asked_reported_live_and_terminated(
     box = create(
         as_of=dt.datetime(2025, 3, 1, 9, tzinfo=dt.timezone(dt.timedelta(hours=9))),
         network=Network.TIME_PORTAL,
+        time_portal_clock=TimePortalClock.ADVANCING,
         vcpus=2,
         memory_gib=4,
         timeout=dt.timedelta(hours=2),
@@ -45,6 +46,7 @@ def test_a_box_is_built_as_asked_reported_live_and_terminated(
     assert fake.log[0].headers["accept-datetime"] == "2025-03-01T00:00:00Z"
     assert json.loads(fake.log[0].body) == {
         "network": "time-portal",
+        "time_portal_clock": "advancing",
         "vcpus": 2,
         "memory_gib": 4,
         "timeout": "2h",
@@ -56,6 +58,7 @@ def test_a_box_is_built_as_asked_reported_live_and_terminated(
     assert box.id == "sbx_1"
     assert box.as_of == dt.datetime(2025, 3, 1, tzinfo=dt.UTC)
     assert box.info.network is Network.TIME_PORTAL
+    assert box.info.time_portal_clock is TimePortalClock.ADVANCING
     assert fake.boxes["sbx_1"].info["state"] == "live"
 
     box.terminate()

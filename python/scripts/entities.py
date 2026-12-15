@@ -222,7 +222,27 @@ def _models(schemas: dict[str, Any]) -> list[str]:
     )
 
 
+# Enum values that start with a digit, such as a span like ``1d``, and the words they are named by.
+NAMED = {"1d": ["day"], "1w": ["week"], "1mo": ["month"]}
+
+
+# Fields added to a model after release, as optional keys. The Python models list them last, with a
+# ``None`` default, so a call written against the earlier fields still works, by position or name.
+LATE = {
+    ("CryptoPriceHistory", "interval"),
+    ("StockPriceHistory", "interval"),
+    ("WeatherProperties", "days_interval"),
+    *(
+        (model, field)
+        for model in ("CryptoDailyBar", "DailyBar", "WeatherDay")
+        for field in ("end_date", "n_days", "partial")
+    ),
+}
+
+
 def _words(value: str) -> list[str]:
+    if value in NAMED:
+        return NAMED[value]
     return [w for w in re.split(r"[^0-9A-Za-z]+", value) if w]
 
 
@@ -402,8 +422,11 @@ def python() -> str:
             out.append(
                 f"\n\n@dataclass(frozen=True, slots=True)\nclass {name}:\n{_py_doc(doc, '    ')}\n"
             )
-            for f in fields:
-                out.append(f"    {f.py_name}: {f.python}\n{_py_doc(f.doc, '    ')}")
+            late = [f for f in fields if (name, f.name) in LATE]
+            for f in [f for f in fields if f not in late] + late:
+                assert f.nullable or f not in late, (name, f.name)
+                default = " = None" if f in late else ""
+                out.append(f"    {f.py_name}: {f.python}{default}\n{_py_doc(f.doc, '    ')}")
             out.append("\n    @classmethod\n")
             out.append(
                 f"    def from_json(cls, j: dict[str, Any]) -> {name}:\n        return cls(\n"

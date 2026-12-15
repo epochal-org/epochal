@@ -17,7 +17,7 @@ use epochal_api::chrono::{DateTime, Utc};
 use epochal_api::time_portal::TimePortal;
 use epochal_api::time_portal::sandbox::{
     ExecExit, ExecInput, ExecOutputRequest, ExecStartRequest, FileListRequest, FileType, Network,
-    SandboxCreateRequest, SandboxInfo, SandboxListRequest, SandboxState, Stream,
+    SandboxCreateRequest, SandboxInfo, SandboxListRequest, SandboxState, Stream, TimePortalClock,
 };
 use epochal_api::{Client, Error};
 use serde_json::{Value, json};
@@ -228,6 +228,54 @@ async fn creates_and_starts_without_a_key_each_send_a_fresh_one() {
     keys.sort();
     keys.dedup();
     assert_eq!(keys.len(), 4, "no two calls share a key");
+}
+
+#[tokio::test]
+async fn the_time_portal_clock_is_sent_only_when_set() {
+    let (client, log) = fake_api().await;
+    let mut request = SandboxCreateRequest::default();
+    request.network = Some(Network::TimePortal);
+    client.create_sandbox(&request).await.unwrap();
+    assert_eq!(last(&log).json(), json!({"network": "time-portal"}));
+
+    for (clock, sent) in [
+        (TimePortalClock::Fixed, "fixed"),
+        (TimePortalClock::Advancing, "advancing"),
+    ] {
+        request.time_portal_clock = Some(clock);
+        client.create_sandbox(&request).await.unwrap();
+        assert_eq!(
+            last(&log).json(),
+            json!({"network": "time-portal", "time_portal_clock": sent})
+        );
+    }
+
+    request.time_portal_clock = Some(TimePortalClock::Unknown);
+    let sent = log.lock().unwrap().len();
+    let err = client.create_sandbox(&request).await.unwrap_err();
+    assert!(matches!(err, Error::InvalidArgument(_)), "{err:?}");
+    assert_eq!(log.lock().unwrap().len(), sent, "nothing is sent");
+}
+
+#[test]
+fn a_box_reads_its_time_portal_clock_as_sent_and_unknown_when_new() {
+    let clock = |value: Option<&str>| {
+        let mut j: Value = serde_json::from_str(SANDBOX_EXAMPLE).unwrap();
+        if let Some(value) = value {
+            j["time_portal_clock"] = json!(value);
+        }
+        serde_json::from_value::<SandboxInfo>(j)
+            .unwrap()
+            .time_portal_clock
+    };
+    assert_eq!(
+        clock(None),
+        None,
+        "absent off the time portal or from an older server"
+    );
+    assert_eq!(clock(Some("fixed")), Some(TimePortalClock::Fixed));
+    assert_eq!(clock(Some("advancing")), Some(TimePortalClock::Advancing));
+    assert_eq!(clock(Some("rewinding")), Some(TimePortalClock::Unknown));
 }
 
 #[tokio::test]

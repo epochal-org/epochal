@@ -46,11 +46,12 @@ asyncio.run(main())
 ```
 
 - **Boxes:** `Sandbox.time_portal(as_of)` sets up a time-portal box with `with_network`,
-  `with_vcpus`, `with_memory_gib`, `with_timeout`, `with_idle_timeout`, `with_env`, `with_label`,
-  `with_app`, `with_relay`, `with_client` and `with_idempotency_key`. Every box boots the newest Ubuntu build
-  dated on or before `as_of`, and its package mirrors are held to `as_of` too. An app is a current
-  build, so a box that uses one is not strictly held to `as_of`. Unset, a box gets
-  no network, 1 vCPU, 2 GiB, a 1 h lifetime and a 10 min idle timeout. A bare day as `as_of`
+  `with_time_portal_clock`, `with_vcpus`, `with_memory_gib`, `with_timeout`, `with_idle_timeout`,
+  `with_env`, `with_label`, `with_app`, `with_relay`, `with_client` and `with_idempotency_key`.
+  Every box boots the newest Ubuntu build dated on or before `as_of`, and its package mirrors are
+  held to `as_of` too (or, with `TimePortalClock.ADVANCING`, to `as_of` plus the time elapsed in
+  the box; setting its clock does not move them). An app is a current build, so a box that uses
+  one is not strictly held to `as_of`. Unset, a box gets no network, 1 vCPU, 2 GiB, a 1 h lifetime and a 10 min idle timeout. A bare day as `as_of`
   means its last second, 23:59:59 UTC.
 - **Lifecycle:** `build()` waits until the box is live, and terminates a box that fails to come
   up. Leaving the `with` block terminates it; a box you don't terminate runs, and is billed, until

@@ -29,6 +29,7 @@ from epochal.api.time_portal import (
     SandboxInfo,
     SandboxState,
     Stream,
+    TimePortalClock,
 )
 from epochal.sandbox import _common as c
 from epochal.sandbox._common import Chunk, Output
@@ -137,6 +138,11 @@ class AsyncSandboxBuilder:
     def with_network(self, network: Network | str) -> Self:
         """What the box may reach; :attr:`Network.NONE` when unset."""
         return self._with(network=network)
+
+    def with_time_portal_clock(self, clock: TimePortalClock | str) -> Self:
+        """The clock the time portal reads the box's web pages and package mirrors at;
+        :attr:`TimePortalClock.FIXED` when unset. Only with :attr:`Network.TIME_PORTAL`."""
+        return self._with(time_portal_clock=clock)
 
     def with_vcpus(self, vcpus: int) -> Self:
         """Virtual CPUs reserved for the box."""

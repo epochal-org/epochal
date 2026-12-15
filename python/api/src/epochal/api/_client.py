@@ -27,6 +27,7 @@ from epochal.api._types import (
     SandboxList,
     SandboxState,
     SearchResponse,
+    TimePortalClock,
 )
 from epochal.api._wire import Duration, Instant
 
@@ -337,6 +338,7 @@ class TimePortal:
         self,
         *,
         network: Network | str | None = None,
+        time_portal_clock: TimePortalClock | str | None = None,
         vcpus: int | None = None,
         memory_gib: int | None = None,
         timeout: Duration | None = None,
@@ -346,11 +348,14 @@ class TimePortal:
         apps: Sequence[str] = (),
         idempotency_key: str | None = None,
     ) -> SandboxInfo:
-        """Creates a box held to :attr:`as_of`; it is usually still ``CREATING``. Anything not set
-        takes the API's default: no network, 1 vCPU, 2 GiB, a 1 h lifetime and a 10 min idle
-        timeout. The box boots the newest Ubuntu build dated on or before :attr:`as_of`.
+        """Creates a box held to :attr:`as_of` (its start, with ``ADVANCING``); it is usually
+        still ``CREATING``. Anything not set takes the API's default: no network, 1 vCPU, 2 GiB, a
+        1 h lifetime and a 10 min idle timeout. The box boots the newest Ubuntu build dated on or
+        before :attr:`as_of`.
 
         Args:
+            time_portal_clock: The clock the time portal reads the box's web pages and package
+                mirrors at; only with :attr:`Network.TIME_PORTAL`, and ``FIXED`` when unset.
             timeout: The box ends this long after it boots.
             idle_timeout: The box ends after this long with no command running.
             env: In the environment of every command in the box. Values are not logged.
@@ -363,6 +368,11 @@ class TimePortal:
         """
         body = b.compact(
             network=None if network is None else b.known(Network(network), network),
+            time_portal_clock=(
+                None
+                if time_portal_clock is None
+                else b.known(TimePortalClock(time_portal_clock), time_portal_clock)
+            ),
             vcpus=vcpus,
             memory_gib=memory_gib,
             timeout=None if timeout is None else _wire.duration(timeout),

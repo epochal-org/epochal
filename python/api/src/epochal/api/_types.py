@@ -35,8 +35,20 @@ class Network(_Open):
     NONE = "none"
     """Nothing: names do not resolve and no connection leaves the box."""
     TIME_PORTAL = "time-portal"
-    """HTTP and HTTPS to the web as it stood at the box's ``as_of``, through the time portal, and
-    package mirrors held to it. Each page read is billed."""
+    """HTTP and HTTPS to the web as it stood at the box's :class:`TimePortalClock`, through the
+    time portal, and package mirrors held to it. Each page read is billed."""
+    UNKNOWN = "unknown"
+
+
+class TimePortalClock(_Open):
+    """The clock the time portal reads a sandbox's web pages and package mirrors at. The box's own
+    clock runs either way."""
+
+    FIXED = "fixed"
+    """Stays at the box's ``as_of`` for its whole life; the API's default."""
+    ADVANCING = "advancing"
+    """Moves forward from ``as_of`` with the time elapsed in the box, never ahead of it and
+    normally within a second of it. Setting the clock inside the box does not move it."""
     UNKNOWN = "unknown"
 
 
@@ -344,7 +356,7 @@ class SandboxInfo:
     id: str
     state: SandboxState
     as_of: dt.datetime
-    """The instant its clock and network are held to."""
+    """The instant its clock and network start at."""
     network: Network
     vcpus: int
     memory_gib: int
@@ -359,6 +371,9 @@ class SandboxInfo:
     error: SandboxFailure | None = None
     metadata: dict[str, str] = field(default_factory=dict)
     apps: list[SandboxApp] = field(default_factory=list)
+    time_portal_clock: TimePortalClock | None = None
+    """The clock the time portal reads at, on :attr:`Network.TIME_PORTAL`; ``None`` on any other
+    network and from a server that predates the field."""
 
     @classmethod
     def from_json(cls, j: dict[str, Any]) -> SandboxInfo:
@@ -379,6 +394,9 @@ class SandboxInfo:
             error=SandboxFailure(error["type"], error["message"]) if error else None,
             metadata=dict(j.get("metadata") or {}),
             apps=[SandboxApp(a["name"], a["version"]) for a in j.get("apps") or ()],
+            time_portal_clock=TimePortalClock(clock)
+            if (clock := j.get("time_portal_clock"))
+            else None,
         )
 
 

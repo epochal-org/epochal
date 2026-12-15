@@ -38,6 +38,7 @@ from epochal.api._types import (
     SearchResponse,
     SearchResult,
     Stream,
+    TimePortalClock,
 )
 
 __all__ = [
@@ -66,4 +67,5 @@ __all__ = [
     "SearchResult",
     "Stream",
     "TimePortal",
+    "TimePortalClock",
 ]
