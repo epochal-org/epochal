@@ -4,7 +4,7 @@ use std::time::Duration;
 use epochal_api::chrono::{DateTime, Utc};
 use epochal_api::time_portal::TimePortal;
 use epochal_api::time_portal::sandbox::{
-    Network, SandboxCreateRequest, SandboxInfo, SandboxState, idempotency_key,
+    Network, SandboxCreateRequest, SandboxInfo, SandboxState, TimePortalClock, idempotency_key,
 };
 use epochal_api::{Client, MAX_WAIT};
 
@@ -63,6 +63,13 @@ impl SandboxBuilder {
     /// What the box may reach; [`Network::None`] when unset.
     pub fn with_network(mut self, network: Network) -> Self {
         self.request.network = Some(network);
+        self
+    }
+
+    /// The clock the time portal reads the box's web pages and package mirrors at;
+    /// [`TimePortalClock::Fixed`] when unset. Only with [`Network::TimePortal`].
+    pub fn with_time_portal_clock(mut self, clock: TimePortalClock) -> Self {
+        self.request.time_portal_clock = Some(clock);
         self
     }
 
@@ -176,6 +183,11 @@ impl Sandbox {
     /// What it may reach.
     pub fn network(&self) -> Network {
         self.info.network
+    }
+
+    /// The clock the time portal reads at, on [`Network::TimePortal`].
+    pub fn time_portal_clock(&self) -> Option<TimePortalClock> {
+        self.info.time_portal_clock
     }
 
     /// Reserved virtual CPUs.

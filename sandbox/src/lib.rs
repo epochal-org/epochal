@@ -11,7 +11,7 @@ use std::io;
 use epochal_api::Error as ApiError;
 
 pub use epochal_api::time_portal::sandbox::{
-    ExecExit, ExecFrame, FileStat, FileType, Network, Stream,
+    ExecExit, ExecFrame, FileStat, FileType, Network, Stream, TimePortalClock,
 };
 pub use epochal_api::{Client, chrono};
 pub use exec::{Command, Exec, Output};

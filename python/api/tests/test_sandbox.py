@@ -6,7 +6,14 @@ from collections.abc import Callable
 import httpx
 import pytest
 from epochal.api import APIError, InvalidArgumentError
-from epochal.api.time_portal import ExitReason, FileType, Network, SandboxState, Stream
+from epochal.api.time_portal import (
+    ExitReason,
+    FileType,
+    Network,
+    SandboxState,
+    Stream,
+    TimePortalClock,
+)
 from fake_api import Api, Fake, body, error
 
 AS_OF = "2026-03-01T00:00:00Z"
@@ -174,6 +181,37 @@ def test_a_box_reads_compound_durations(make_api: MakeApi) -> None:
 def test_a_network_the_sdk_does_not_know_is_refused(make_api: MakeApi) -> None:
     with pytest.raises(InvalidArgumentError):
         make_api(Fake(route)).create_sandbox(network="internet")
+
+
+def test_the_time_portal_clock_is_sent_only_when_set(make_api: MakeApi) -> None:
+    fake = Fake(route)
+    api = make_api(fake)
+
+    api.create_sandbox(network=Network.TIME_PORTAL)
+    assert body(fake.last) == {"network": "time-portal"}
+
+    api.create_sandbox(network=Network.TIME_PORTAL, time_portal_clock="fixed")
+    assert body(fake.last) == {"network": "time-portal", "time_portal_clock": "fixed"}
+
+    api.create_sandbox(network=Network.TIME_PORTAL, time_portal_clock=TimePortalClock.ADVANCING)
+    assert body(fake.last) == {"network": "time-portal", "time_portal_clock": "advancing"}
+
+    with pytest.raises(InvalidArgumentError):
+        api.create_sandbox(network=Network.TIME_PORTAL, time_portal_clock="rewinding")
+    assert len(fake.seen) == 3
+
+
+@pytest.mark.parametrize(
+    ("given", "read"),
+    [(None, None), ("fixed", TimePortalClock.FIXED), ("advancing", TimePortalClock.ADVANCING)],
+)
+def test_a_box_reads_its_time_portal_clock_as_sent(
+    make_api: MakeApi, given: str | None, read: TimePortalClock | None
+) -> None:
+    reply = SANDBOX if given is None else {**SANDBOX, "time_portal_clock": given}
+    box = make_api(Fake(lambda _: httpx.Response(200, json=reply))).get_sandbox(ID)
+
+    assert box.time_portal_clock is read
 
 
 def test_a_failed_box_says_why_by_kind(make_api: MakeApi) -> None:
@@ -365,8 +403,15 @@ def test_an_id_a_url_would_drop_is_refused_before_any_request(make_api: MakeApi,
 
 
 def test_values_from_a_newer_server_read_as_unknown(make_api: MakeApi) -> None:
-    newer = {**SANDBOX, "state": "hibernating", "network": "internet", "future_field": 1}
+    newer = {
+        **SANDBOX,
+        "state": "hibernating",
+        "network": "internet",
+        "time_portal_clock": "rewinding",
+        "future_field": 1,
+    }
     box = make_api(Fake(lambda _: httpx.Response(200, json=newer))).get_sandbox(ID)
 
     assert box.state is SandboxState.UNKNOWN
     assert box.network is Network.UNKNOWN
+    assert box.time_portal_clock is TimePortalClock.UNKNOWN

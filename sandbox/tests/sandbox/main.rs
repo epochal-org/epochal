@@ -15,7 +15,7 @@ use axum::routing::{get, post};
 use epochal_api::Error as ApiError;
 use epochal_sandbox::chrono::{DateTime, Utc};
 use epochal_sandbox::{
-    Client, Error, ExecExit, FileType, Network, Sandbox, SandboxBuilder, Stream,
+    Client, Error, ExecExit, FileType, Network, Sandbox, SandboxBuilder, Stream, TimePortalClock,
 };
 use fake::{FRAME, Fake, KEY, NO_BOOT, RANGE_CAP, RELAY};
 use serde_json::{Value, json};
@@ -55,6 +55,7 @@ async fn a_box_is_created_as_asked_reported_live_and_terminated() {
         .with_app("claude-code")
         .with_relay()
         .with_network(Network::TimePortal)
+        .with_time_portal_clock(TimePortalClock::Advancing)
         .with_vcpus(4)
         .with_memory_gib(8)
         .with_timeout(Duration::from_secs(5400))
@@ -81,6 +82,7 @@ async fn a_box_is_created_as_asked_reported_live_and_terminated() {
             "apps": ["claude-code", "relay"],
             "metadata": {"job": "nightly"},
             "network": "time-portal",
+            "time_portal_clock": "advancing",
             "vcpus": 4,
             "memory_gib": 8,
             "timeout": "90m",
@@ -91,6 +93,7 @@ async fn a_box_is_created_as_asked_reported_live_and_terminated() {
     assert_eq!((sb.vcpus(), sb.memory_gib()), (4, 8));
     assert_eq!(sb.timeout(), Duration::from_secs(5400));
     assert_eq!(sb.network(), Network::TimePortal);
+    assert_eq!(sb.time_portal_clock(), Some(TimePortalClock::Advancing));
     assert_eq!(sb.apps().collect::<Vec<_>>(), ["claude-code", "relay"]);
     assert_eq!(fake.box_state(sb.id()), "live");
 
@@ -113,6 +116,7 @@ async fn an_empty_create_sends_no_fields_and_takes_the_servers_defaults() {
         "a key of its own covers the build's retries: {key:?}"
     );
     assert_eq!(sb.network(), Network::None);
+    assert_eq!(sb.time_portal_clock(), None);
     assert_eq!(sb.apps().count(), 0);
 }
 

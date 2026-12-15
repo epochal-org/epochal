@@ -278,7 +278,7 @@ async fn create(State(state): State<Arc<Shared>>, headers: HeaderMap, body: Byte
         .collect();
     let mut boxes = state.boxes.lock().unwrap();
     let id = format!("sbx_{}", boxes.len() + 1);
-    let info = json!({
+    let mut info = json!({
         "id": id,
         "state": "creating",
         "as_of": as_of,
@@ -290,6 +290,10 @@ async fn create(State(state): State<Arc<Shared>>, headers: HeaderMap, body: Byte
         "created_at": "2026-11-09T10:00:00Z",
         "apps": apps,
     });
+    if info["network"] == "time-portal" {
+        info["time_portal_clock"] =
+            (body.get("time_portal_clock").cloned()).unwrap_or(json!("fixed"));
+    }
     let root = TempDir::new().unwrap();
     for dir in ["tmp", "work"] {
         fs::create_dir(root.path().join(dir)).unwrap();

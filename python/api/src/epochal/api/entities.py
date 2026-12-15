@@ -122,22 +122,30 @@ class Condition:
 
 @dataclass(frozen=True, slots=True)
 class CryptoDailyBar:
-    """One UTC day's prices, in its `currency`."""
+    """One row of a crypto price history, in its `currency`: a UTC day's prices, or a week's or
+    month's when the history's `interval` says so."""
 
     date: dt.date
-    """The UTC day."""
+    """The UTC day, or the first UTC day of a weekly or monthly row."""
     open: float
-    """The first price."""
+    """The first price of the row."""
     high: float
-    """The highest price."""
+    """The highest price in the row."""
     low: float
-    """The lowest price."""
+    """The lowest price in the row."""
     close: float
-    """The last price."""
+    """The last price of the row."""
     volume: float
-    """The coin traded, in coin units to two decimals."""
+    """The coin traded in the row, in coin units to two decimals."""
     currency: Currency | str
     """The currency of the row's prices."""
+    end_date: dt.date | None = None
+    """The last UTC day with data in the row; `date` is the first. `null` on a daily row."""
+    n_days: int | None = None
+    """The number of UTC days with data in the row. `null` on a daily row."""
+    partial: bool | None = None
+    """Whether the row's calendar week or month is cut short by the range's `from` or `to` or by
+    the instant. `null` on a daily row."""
 
     @classmethod
     def from_json(cls, j: dict[str, Any]) -> CryptoDailyBar:
@@ -149,6 +157,9 @@ class CryptoDailyBar:
             close=_float(j["close"]),
             volume=_float(j["volume"]),
             currency=Currency.read(j["currency"]),
+            end_date=_opt(dt.date.fromisoformat, j.get("end_date")),
+            n_days=_opt(_uint, j.get("n_days")),
+            partial=_opt(_bool, j.get("partial")),
         )
 
 
@@ -207,21 +218,26 @@ class CryptoDay:
 
 @dataclass(frozen=True, slots=True)
 class CryptoPriceHistory:
-    """Daily bars, one per UTC day with data. The last bar is the partial day when the range reaches
-    the instant."""
+    """Price rows, one per UTC day with data, or per calendar week or month with data when
+    `interval` says so. The last row is cut short when the range reaches the instant."""
 
     from_: dt.date
     """The first date asked for, inclusive."""
     to: dt.date
     """The last date asked for, inclusive, clipped to the instant."""
     bars: list[CryptoDailyBar]
-    """One row per day, oldest first."""
+    """One row per `interval` with data, oldest first."""
+    interval: SeriesInterval | str | None = None
+    """The span of each row of `bars`: a UTC day (`1d`), a calendar week (`1w`) or a calendar
+    month (`1mo`). A range longer than 31 days can return weekly or monthly rows. `null` means
+    `1d`."""
 
     @classmethod
     def from_json(cls, j: dict[str, Any]) -> CryptoPriceHistory:
         return cls(
             from_=dt.date.fromisoformat(j["from"]),
             to=dt.date.fromisoformat(j["to"]),
+            interval=_opt(SeriesInterval.read, j.get("interval")),
             bars=_list(CryptoDailyBar.from_json, j.get("bars", [])),
         )
 
@@ -310,7 +326,8 @@ class CryptoProperties:
     price_on_date: CryptoPriceOnDate | None
     """The UTC day of the URL's `date`, clipped to the instant. `null` without `date`."""
     price_history: CryptoPriceHistory | None
-    """Daily bars for the URL's `from` and `to`. `null` without `from`."""
+    """Price rows for the URL's `from` and `to`, daily or bucketed by `interval`. `null` without
+    `from`."""
 
     @classmethod
     def from_json(cls, j: dict[str, Any]) -> CryptoProperties:
@@ -389,20 +406,28 @@ class Currency(_Open):
 
 @dataclass(frozen=True, slots=True)
 class DailyBar:
-    """One day's prices."""
+    """One row of a price history: a day's prices, or a week's or month's when the history's
+    `interval` says so."""
 
     date: dt.date
-    """The day."""
+    """The day, or the first day of the row's sessions in a weekly or monthly row."""
     open: float
-    """The first price."""
+    """The first price of the row."""
     high: float
-    """The highest price."""
+    """The highest price in the row."""
     low: float
-    """The lowest price."""
+    """The lowest price in the row."""
     close: float
-    """The last price."""
+    """The last price of the row."""
     volume: int | None
-    """Units traded. `null` when it is not available."""
+    """Units traded in the row. `null` when it is not available."""
+    end_date: dt.date | None = None
+    """The last day of the row's sessions; `date` is the first. `null` on a daily row."""
+    n_days: int | None = None
+    """The number of sessions with data in the row. `null` on a daily row."""
+    partial: bool | None = None
+    """Whether the row's calendar week or month is cut short by the range's `from` or `to` or by
+    the time asked. `null` on a daily row."""
 
     @classmethod
     def from_json(cls, j: dict[str, Any]) -> DailyBar:
@@ -413,6 +438,9 @@ class DailyBar:
             low=_float(j["low"]),
             close=_float(j["close"]),
             volume=_opt(_uint, j.get("volume")),
+            end_date=_opt(dt.date.fromisoformat, j.get("end_date")),
+            n_days=_opt(_uint, j.get("n_days")),
+            partial=_opt(_bool, j.get("partial")),
         )
 
 
@@ -1114,6 +1142,18 @@ class SecurityType(_Open):
     ADR = "adr"
     PREFERRED = "preferred"
     ETF = "etf"
+
+
+class SeriesInterval(_Open):
+    """The span one row of a range covers.
+
+    - `1d`: One day, or one session for a stock.
+    - `1w`: One calendar week, Monday to Sunday.
+    - `1mo`: One calendar month."""
+
+    DAY = "1d"
+    WEEK = "1w"
+    MONTH = "1mo"
 
 
 class Sport(_Open):
@@ -2447,7 +2487,7 @@ class StockOfferingFiling:
 
 @dataclass(frozen=True, slots=True)
 class StockPriceHistory:
-    """Daily bars over a range, with the corporate actions inside it."""
+    """Price rows over a range, daily or bucketed by `interval`, with the corporate actions inside it."""
 
     basis: PriceBasis | str
     """The basis of the bars."""
@@ -2456,11 +2496,15 @@ class StockPriceHistory:
     to: dt.date
     """The last date asked for, inclusive; the time asked when the URL names none."""
     bars: list[DailyBar]
-    """One bar per session, oldest first, at most 2,520 (ten years)."""
+    """One row per `interval` with a session, oldest first; at most 2,520 daily rows (ten years)."""
     splits: list[StockSplit]
     """Splits executed inside the range."""
     dividends: list[StockDividend]
     """Cash dividends with an ex-date inside the range."""
+    interval: SeriesInterval | str | None = None
+    """The span of each row of `bars`: a session (`1d`), a calendar week (`1w`) or a calendar
+    month (`1mo`). A range longer than 31 days can return weekly or monthly rows. `null` means
+    `1d`."""
 
     @classmethod
     def from_json(cls, j: dict[str, Any]) -> StockPriceHistory:
@@ -2468,6 +2512,7 @@ class StockPriceHistory:
             basis=PriceBasis.read(j["basis"]),
             from_=dt.date.fromisoformat(j["from"]),
             to=dt.date.fromisoformat(j["to"]),
+            interval=_opt(SeriesInterval.read, j.get("interval")),
             bars=_list(DailyBar.from_json, j.get("bars", [])),
             splits=_list(StockSplit.from_json, j.get("splits", [])),
             dividends=_list(StockDividend.from_json, j.get("dividends", [])),
@@ -2547,9 +2592,8 @@ class StockProperties:
     price_on_date: StockPriceOnDate | None
     """The session on or before the `date` the URL asks for. `null` without `date`."""
     price_history: StockPriceHistory | None
-    """Daily prices for the `from` and `to` the URL asks for, with the splits and dividends in that
-    range.
-    `null` without `from`."""
+    """Prices for the `from` and `to` the URL asks for, daily or bucketed by `interval`, with the
+    splits and dividends in that range. `null` without `from`."""
     offering: StockOffering | None
     """The IPO registration on record, as public at the time asked. `null` when there is none."""
     ipo_price: OfferingPriceFact | None
@@ -2700,22 +2744,30 @@ class WeatherCurrent:
 
 @dataclass(frozen=True, slots=True)
 class WeatherDay:
-    """One local day: `today`, `yesterday`, or a day of `days`."""
+    """One local day: `today`, `yesterday`, or a row of `days`. A row of `days` is a calendar week or
+    month when `days_interval` says so."""
 
     date: dt.date
-    """The local date."""
+    """The local date, or the first local date of a weekly or monthly row."""
     status: WeatherStatus | str | None
-    """How final the observed figures are. `null` for a date after the instant."""
+    """How final the row's observed figures are. `null` for a date after the instant."""
     model_estimate: bool
     """Whether the figures are a model estimate for a place with no station near it."""
     high: Temperature | None
-    """The highest temperature observed."""
+    """The highest temperature observed in the row."""
     low: Temperature | None
-    """The lowest temperature observed."""
+    """The lowest temperature observed in the row."""
     precipitation: Precipitation | None
-    """The day's precipitation."""
+    """The row's total precipitation."""
     hourly: list[WeatherReading] | None
     """The day's observations. Filled only for a `?date=` of a day up to the instant."""
+    end_date: dt.date | None = None
+    """The last local date of a weekly or monthly row; `date` is the first. `null` on a daily row."""
+    n_days: int | None = None
+    """The number of days reported in the row. `null` on a daily row."""
+    partial: bool | None = None
+    """Whether the row's calendar week or month is cut short by the range's `from` or `to` or by
+    the instant. `null` on a daily row."""
 
     @classmethod
     def from_json(cls, j: dict[str, Any]) -> WeatherDay:
@@ -2727,6 +2779,9 @@ class WeatherDay:
             low=_opt(Temperature.from_json, j.get("low")),
             precipitation=_opt(Precipitation.from_json, j.get("precipitation")),
             hourly=_opt(lambda v: _list(WeatherReading.from_json, v), j.get("hourly")),
+            end_date=_opt(dt.date.fromisoformat, j.get("end_date")),
+            n_days=_opt(_uint, j.get("n_days")),
+            partial=_opt(_bool, j.get("partial")),
         )
 
 
@@ -2826,8 +2881,13 @@ class WeatherProperties:
     `?date=` of today or a later day that a run covers, and for a `?from=&to=` that ends after
     today, with `daily` cut to the range."""
     days: list[WeatherDay] | None
-    """The days of `?date=` (one) or `?from=&to=` (each local day of the range up to today),
-    oldest first. `null` in the default view and for a range that starts after today."""
+    """The days of `?date=` (one) or `?from=&to=` (each local day of the range up to today, or
+    each week or month when `days_interval` says so), oldest first. `null` in the default view
+    and for a range that starts after today."""
+    days_interval: SeriesInterval | str | None = None
+    """The span of each row of `days`: a local day (`1d`), a calendar week (`1w`) or a calendar
+    month (`1mo`). A `?from=&to=` longer than 31 days can return weekly or monthly rows. `null`
+    means `1d`."""
 
     @classmethod
     def from_json(cls, j: dict[str, Any]) -> WeatherProperties:
@@ -2841,6 +2901,7 @@ class WeatherProperties:
             today=_opt(WeatherDay.from_json, j.get("today")),
             yesterday=_opt(WeatherDay.from_json, j.get("yesterday")),
             forecast=_opt(WeatherForecast.from_json, j.get("forecast")),
+            days_interval=_opt(SeriesInterval.read, j.get("days_interval")),
             days=_opt(lambda v: _list(WeatherDay.from_json, v), j.get("days")),
         )
 

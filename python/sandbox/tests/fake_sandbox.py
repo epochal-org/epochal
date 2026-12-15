@@ -260,6 +260,8 @@ class FakeSandboxApi:
                 "created_at": "2026-11-09T10:00:00Z",
                 "apps": [{"name": a, "version": "1.4.2"} for a in body.get("apps", [])],
             }
+            if info["network"] == "time-portal":
+                info["time_portal_clock"] = body.get("time_portal_clock", "fixed")
             self.boxes[box_id] = Box(root, info)
         return _json(202, info)
 

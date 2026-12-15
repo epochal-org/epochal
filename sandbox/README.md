@@ -57,10 +57,12 @@ async fn main() -> Result<(), epochal_sandbox::Error> {
 ## What's in it
 
 - **Boxes:** `Sandbox::time_portal(as_of)` sets up a time-portal box, and takes `with_network`,
-  `with_vcpus`, `with_memory_gib`, `with_timeout`, `with_idle_timeout`, `with_env`, `with_label`,
-  `with_app`, `with_relay`, `with_client` and `with_idempotency_key`. Every box boots the newest Ubuntu build dated on or
-  before `as_of`, and its package mirrors are held to `as_of` too. An app is a current build, so a
-  box that uses one is not strictly held to `as_of`. Unset, a box gets no network,
+  `with_time_portal_clock`, `with_vcpus`, `with_memory_gib`, `with_timeout`, `with_idle_timeout`,
+  `with_env`, `with_label`, `with_app`, `with_relay`, `with_client` and `with_idempotency_key`.
+  Every box boots the newest Ubuntu build dated on or before `as_of`, and its package mirrors are
+  held to `as_of` too (or, with `TimePortalClock::Advancing`, to `as_of` plus the time elapsed in
+  the box; setting its clock does not move them). An app is a current build, so a box that uses
+  one is not strictly held to `as_of`. Unset, a box gets no network,
   1 vCPU, 2 GiB, a 1 h lifetime and a 10 min idle timeout. `build` waits until the box is live,
   and terminates one that fails to come up. Call `terminate` when done: a box left running is
   billed until its timeout.

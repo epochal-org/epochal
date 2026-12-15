@@ -35,24 +35,32 @@ pub struct Condition {
     pub label: String,
 }
 
-/// One UTC day's prices, in its `currency`.
+/// One row of a crypto price history, in its `currency`: a UTC day's prices, or a week's or
+/// month's when the history's `interval` says so.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct CryptoDailyBar {
-    /// The UTC day.
+    /// The UTC day, or the first UTC day of a weekly or monthly row.
     pub date: NaiveDate,
-    /// The first price.
+    /// The first price of the row.
     pub open: f64,
-    /// The highest price.
+    /// The highest price in the row.
     pub high: f64,
-    /// The lowest price.
+    /// The lowest price in the row.
     pub low: f64,
-    /// The last price.
+    /// The last price of the row.
     pub close: f64,
-    /// The coin traded, in coin units to two decimals.
+    /// The coin traded in the row, in coin units to two decimals.
     pub volume: f64,
     /// The currency of the row's prices.
     pub currency: Currency,
+    /// The last UTC day with data in the row; `date` is the first. `null` on a daily row.
+    pub end_date: Option<NaiveDate>,
+    /// The number of UTC days with data in the row. `null` on a daily row.
+    pub n_days: Option<u64>,
+    /// Whether the row's calendar week or month is cut short by the range's `from` or `to` or by
+    /// the instant. `null` on a daily row.
+    pub partial: Option<bool>,
 }
 
 /// One UTC day of trading, rolled up from 1-minute bars.
@@ -89,8 +97,8 @@ pub struct CryptoDay {
     pub through: DateTime<Utc>,
 }
 
-/// Daily bars, one per UTC day with data. The last bar is the partial day when the range reaches
-/// the instant.
+/// Price rows, one per UTC day with data, or per calendar week or month with data when
+/// `interval` says so. The last row is cut short when the range reaches the instant.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct CryptoPriceHistory {
@@ -98,7 +106,11 @@ pub struct CryptoPriceHistory {
     pub from: NaiveDate,
     /// The last date asked for, inclusive, clipped to the instant.
     pub to: NaiveDate,
-    /// One row per day, oldest first.
+    /// The span of each row of `bars`: a UTC day (`1d`), a calendar week (`1w`) or a calendar
+    /// month (`1mo`). A range longer than 31 days can return weekly or monthly rows. `null` means
+    /// `1d`.
+    pub interval: Option<SeriesInterval>,
+    /// One row per `interval` with data, oldest first.
     #[serde(default)]
     pub bars: Vec<CryptoDailyBar>,
 }
@@ -166,7 +178,8 @@ pub struct CryptoProperties {
     pub chart: Option<PriceChart>,
     /// The UTC day of the URL's `date`, clipped to the instant. `null` without `date`.
     pub price_on_date: Option<CryptoPriceOnDate>,
-    /// Daily bars for the URL's `from` and `to`. `null` without `from`.
+    /// Price rows for the URL's `from` and `to`, daily or bucketed by `interval`. `null` without
+    /// `from`.
     pub price_history: Option<CryptoPriceHistory>,
 }
 
@@ -291,22 +304,30 @@ pub enum Currency {
     Other(String),
 }
 
-/// One day's prices.
+/// One row of a price history: a day's prices, or a week's or month's when the history's
+/// `interval` says so.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct DailyBar {
-    /// The day.
+    /// The day, or the first day of the row's sessions in a weekly or monthly row.
     pub date: NaiveDate,
-    /// The first price.
+    /// The first price of the row.
     pub open: f64,
-    /// The highest price.
+    /// The highest price in the row.
     pub high: f64,
-    /// The lowest price.
+    /// The lowest price in the row.
     pub low: f64,
-    /// The last price.
+    /// The last price of the row.
     pub close: f64,
-    /// Units traded. `null` when it is not available.
+    /// Units traded in the row. `null` when it is not available.
     pub volume: Option<u64>,
+    /// The last day of the row's sessions; `date` is the first. `null` on a daily row.
+    pub end_date: Option<NaiveDate>,
+    /// The number of sessions with data in the row. `null` on a daily row.
+    pub n_days: Option<u64>,
+    /// Whether the row's calendar week or month is cut short by the range's `from` or `to` or by
+    /// the time asked. `null` on a daily row.
+    pub partial: Option<bool>,
 }
 
 /// A period of study.
@@ -905,6 +926,28 @@ pub enum SecurityType {
     /// `etf`.
     #[serde(rename = "etf")]
     Etf,
+    /// A value this version doesn't name, as sent.
+    #[serde(untagged)]
+    Other(String),
+}
+
+/// The span one row of a range covers.
+///
+/// - `1d`: One day, or one session for a stock.
+/// - `1w`: One calendar week, Monday to Sunday.
+/// - `1mo`: One calendar month.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[non_exhaustive]
+pub enum SeriesInterval {
+    /// `1d`.
+    #[serde(rename = "1d")]
+    Day,
+    /// `1w`.
+    #[serde(rename = "1w")]
+    Week,
+    /// `1mo`.
+    #[serde(rename = "1mo")]
+    Month,
     /// A value this version doesn't name, as sent.
     #[serde(untagged)]
     Other(String),
@@ -2636,7 +2679,7 @@ pub struct StockOfferingFiling {
     pub public_at: DateTime<Utc>,
 }
 
-/// Daily bars over a range, with the corporate actions inside it.
+/// Price rows over a range, daily or bucketed by `interval`, with the corporate actions inside it.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct StockPriceHistory {
@@ -2646,7 +2689,11 @@ pub struct StockPriceHistory {
     pub from: NaiveDate,
     /// The last date asked for, inclusive; the time asked when the URL names none.
     pub to: NaiveDate,
-    /// One bar per session, oldest first, at most 2,520 (ten years).
+    /// The span of each row of `bars`: a session (`1d`), a calendar week (`1w`) or a calendar
+    /// month (`1mo`). A range longer than 31 days can return weekly or monthly rows. `null` means
+    /// `1d`.
+    pub interval: Option<SeriesInterval>,
+    /// One row per `interval` with a session, oldest first; at most 2,520 daily rows (ten years).
     #[serde(default)]
     pub bars: Vec<DailyBar>,
     /// Splits executed inside the range.
@@ -2714,9 +2761,8 @@ pub struct StockProperties {
     pub chart: Option<PriceChart>,
     /// The session on or before the `date` the URL asks for. `null` without `date`.
     pub price_on_date: Option<StockPriceOnDate>,
-    /// Daily prices for the `from` and `to` the URL asks for, with the splits and dividends in that
-    /// range.
-    /// `null` without `from`.
+    /// Prices for the `from` and `to` the URL asks for, daily or bucketed by `interval`, with the
+    /// splits and dividends in that range. `null` without `from`.
     pub price_history: Option<StockPriceHistory>,
     /// The IPO registration on record, as public at the time asked. `null` when there is none.
     pub offering: Option<StockOffering>,
@@ -2820,24 +2866,32 @@ pub struct WeatherCurrent {
     pub condition: Option<Condition>,
 }
 
-/// One local day: `today`, `yesterday`, or a day of `days`.
+/// One local day: `today`, `yesterday`, or a row of `days`. A row of `days` is a calendar week or
+/// month when `days_interval` says so.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct WeatherDay {
-    /// The local date.
+    /// The local date, or the first local date of a weekly or monthly row.
     pub date: NaiveDate,
-    /// How final the observed figures are. `null` for a date after the instant.
+    /// How final the row's observed figures are. `null` for a date after the instant.
     pub status: Option<WeatherStatus>,
     /// Whether the figures are a model estimate for a place with no station near it.
     pub model_estimate: bool,
-    /// The highest temperature observed.
+    /// The highest temperature observed in the row.
     pub high: Option<Temperature>,
-    /// The lowest temperature observed.
+    /// The lowest temperature observed in the row.
     pub low: Option<Temperature>,
-    /// The day's precipitation.
+    /// The row's total precipitation.
     pub precipitation: Option<Precipitation>,
     /// The day's observations. Filled only for a `?date=` of a day up to the instant.
     pub hourly: Option<Vec<WeatherReading>>,
+    /// The last local date of a weekly or monthly row; `date` is the first. `null` on a daily row.
+    pub end_date: Option<NaiveDate>,
+    /// The number of days reported in the row. `null` on a daily row.
+    pub n_days: Option<u64>,
+    /// Whether the row's calendar week or month is cut short by the range's `from` or `to` or by
+    /// the instant. `null` on a daily row.
+    pub partial: Option<bool>,
 }
 
 /// The forecast from the newest run published by the instant.
@@ -2911,8 +2965,13 @@ pub struct WeatherProperties {
     /// `?date=` of today or a later day that a run covers, and for a `?from=&to=` that ends after
     /// today, with `daily` cut to the range.
     pub forecast: Option<WeatherForecast>,
-    /// The days of `?date=` (one) or `?from=&to=` (each local day of the range up to today),
-    /// oldest first. `null` in the default view and for a range that starts after today.
+    /// The span of each row of `days`: a local day (`1d`), a calendar week (`1w`) or a calendar
+    /// month (`1mo`). A `?from=&to=` longer than 31 days can return weekly or monthly rows. `null`
+    /// means `1d`.
+    pub days_interval: Option<SeriesInterval>,
+    /// The days of `?date=` (one) or `?from=&to=` (each local day of the range up to today, or
+    /// each week or month when `days_interval` says so), oldest first. `null` in the default view
+    /// and for a range that starts after today.
     pub days: Option<Vec<WeatherDay>>,
 }
 

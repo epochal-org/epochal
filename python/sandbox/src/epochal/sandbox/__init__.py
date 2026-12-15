@@ -22,6 +22,7 @@ from epochal.api.time_portal import (
     FileType,
     Network,
     Stream,
+    TimePortalClock,
 )
 from epochal.sandbox._async import (
     AsyncCommand,
@@ -63,6 +64,7 @@ __all__ = [
     "SandboxBuilder",
     "SandboxNotLiveError",
     "Stream",
+    "TimePortalClock",
     "Tunnel",
     "TunnelError",
 ]

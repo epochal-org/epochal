@@ -3,6 +3,41 @@
 Every package in this repository shares one version. Each release lists what changed for users,
 grouped by package, breaking changes first.
 
+## v0.2.1
+
+A sandbox's `time_portal_clock`, the clock Time Portal reads its web pages and package mirrors
+at: `fixed`, the default, stays at `as_of`; `advancing` moves forward with the time elapsed in the
+sandbox. It goes only with the `time-portal` network, and is sent only when set, so a create that
+leaves it unset sends the same request as before. A sandbox's own clock runs either way. Price and
+weather histories can also come in weekly or monthly rows.
+
+### Rust
+
+- `epochal-api`: `time_portal::sandbox::TimePortalClock` (`Fixed`, `Advancing`, `Unknown` for a
+  clock from a newer server), `SandboxCreateRequest::time_portal_clock` and
+  `SandboxInfo::time_portal_clock`, `None` off the time-portal network or from a server that does
+  not say. Creating with `Unknown` is refused with `Error::InvalidArgument`, before any request.
+- `epochal-api`: `entities::SeriesInterval` (`Day`, `Week`, `Month`, `Other` for a value this
+  version does not name) is the span of a history's rows: `CryptoPriceHistory::interval`,
+  `StockPriceHistory::interval` and `WeatherProperties::days_interval`, `None` for daily rows.
+  `CryptoDailyBar`, `DailyBar` and `WeatherDay` gain `end_date` (a row's last day; `date` is its
+  first), `n_days` and `partial`, `None` on a daily row.
+- `epochal-sandbox`: `SandboxBuilder::with_time_portal_clock` and `Sandbox::time_portal_clock`;
+  `TimePortalClock` is re-exported.
+
+### Python
+
+- `epochal-api`: `TimePortalClock` in `epochal.api.time_portal`,
+  `create_sandbox(time_portal_clock=...)` and `SandboxInfo.time_portal_clock`, `None` off the
+  time-portal network or from a server that does not say. A clock the SDK does not know is refused
+  with `InvalidArgumentError`.
+- `epochal-api`: the same history rows: `entities.SeriesInterval`, `interval` on
+  `CryptoPriceHistory` and `StockPriceHistory`, `days_interval` on `WeatherProperties`, and
+  `end_date`, `n_days` and `partial` on `CryptoDailyBar`, `DailyBar` and `WeatherDay`. Each
+  defaults to `None` and comes after the existing fields, so positional construction still works.
+- `epochal-sandbox`: `SandboxBuilder.with_time_portal_clock` (and the async twin);
+  `TimePortalClock` is exported from `epochal.sandbox`. It requires `epochal-api` 0.2.1.
+
 ## v0.2.0
 
 Live web search and fetch, beside the Time Portal. The Time Portal's search and fetch take and

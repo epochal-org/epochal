@@ -30,10 +30,26 @@ const SANDBOXES: &str = "/sandbox";
 pub enum Network {
     /// Nothing: names do not resolve and no connection leaves the box.
     None,
-    /// HTTP and HTTPS to the web as it stood at the box's `as_of`, through the time portal, and
-    /// package mirrors held to it. Each page read is billed.
+    /// HTTP and HTTPS to the web as it stood at the box's [`TimePortalClock`], through the time
+    /// portal, and package mirrors held to it. Each page read is billed.
     TimePortal,
     /// A mode from a newer server; only ever read, never sent.
+    #[serde(other, skip_serializing)]
+    Unknown,
+}
+
+/// The clock the time portal reads a box's web pages and package mirrors at. The box's own clock
+/// runs either way.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+#[non_exhaustive]
+pub enum TimePortalClock {
+    /// Stays at the box's `as_of` for its whole life; the API's default.
+    Fixed,
+    /// Moves forward from `as_of` with the time elapsed in the box, never ahead of it and
+    /// normally within a second of it. Setting the clock inside the box does not move it.
+    Advancing,
+    /// A clock from a newer server; only ever read, never sent.
     #[serde(other, skip_serializing)]
     Unknown,
 }
@@ -47,6 +63,10 @@ pub struct SandboxCreateRequest {
     /// What the box may reach.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub network: Option<Network>,
+    /// The clock the time portal reads at; only with [`Network::TimePortal`], and
+    /// [`TimePortalClock::Fixed`] when unset.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub time_portal_clock: Option<TimePortalClock>,
     /// Virtual CPUs reserved for the box.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub vcpus: Option<u32>,
@@ -119,10 +139,14 @@ pub struct SandboxInfo {
     pub id: String,
     /// Where it is in its life.
     pub state: SandboxState,
-    /// The instant its clock and network are held to, RFC 3339.
+    /// The instant its clock and network start at, RFC 3339.
     pub as_of: String,
     /// What it may reach.
     pub network: Network,
+    /// The clock the time portal reads at, on [`Network::TimePortal`]; `None` on any other network
+    /// and from a server that predates the field.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub time_portal_clock: Option<TimePortalClock>,
     /// Reserved virtual CPUs.
     pub vcpus: u32,
     /// Reserved memory in GiB.
@@ -198,7 +222,8 @@ pub struct SandboxList {
 }
 
 impl TimePortal {
-    /// Creates a box held to [`as_of`](Self::as_of). It is usually still
+    /// Creates a box held to [`as_of`](Self::as_of), or starting there with
+    /// [`TimePortalClock::Advancing`]. It is usually still
     /// [`SandboxState::Creating`]; wait for it with [`get_sandbox`](Self::get_sandbox).
     pub async fn create_sandbox(
         &self,
