@@ -38,6 +38,7 @@ const DEFAULT_RESULTS: u32 = 10;
 const MAX_RESULTS: u32 = 20;
 const DEFAULT_CHARACTERS: u32 = 20_000;
 const MAX_CHARACTERS: u32 = 100_000;
+const MAX_SNIPPET_CHARACTERS: u32 = 10_000;
 const LOOPBACK: [&str; 3] = ["localhost", "127.0.0.1", "::1"];
 
 /// One web call the tools made, as the API answered it: before any timestamp is hidden from the
@@ -164,6 +165,9 @@ struct SearchArgs {
     num_results: Option<u32>,
     /// Only return pages from these sites, e.g. ["reuters.com"].
     domains: Option<Vec<String>>,
+    /// Most characters in each result's snippet, 1-10000 (default: sized to the page).
+    #[schemars(range(min = 1, max = MAX_SNIPPET_CHARACTERS))]
+    max_snippet_characters: Option<u32>,
 }
 
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
@@ -312,6 +316,12 @@ impl Tools {
                 .clamp(1, MAX_RESULTS),
         );
         request.domains = args.domains.unwrap_or_default();
+        if let Some(n) = args.max_snippet_characters {
+            let n = n.clamp(1, MAX_SNIPPET_CHARACTERS);
+            request
+                .extra
+                .insert("max_snippet_characters".into(), n.into());
+        }
         let response = self.mode.search(&request).await;
         let dated = self.as_of().is_none();
         let (result, response) = settle(WEB_SEARCH, response, |r| Ok(text::search(r, dated)));

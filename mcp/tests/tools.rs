@@ -166,7 +166,10 @@ async fn lists_search_and_fetch_with_their_arguments() {
         keys
     };
     assert_eq!(properties(0), ["max_characters", "url"]);
-    assert_eq!(properties(1), ["domains", "num_results", "query"]);
+    assert_eq!(
+        properties(1),
+        ["domains", "max_snippet_characters", "num_results", "query"]
+    );
     assert_eq!(tools[1].input_schema["required"], json!(["query"]));
     let range = |i: usize, arg: &str| {
         let arg = &tools[i].input_schema["properties"][arg];
@@ -174,6 +177,10 @@ async fn lists_search_and_fetch_with_their_arguments() {
     };
     assert_eq!(range(0, "max_characters"), (json!(1), json!(100_000)));
     assert_eq!(range(1, "num_results"), (json!(1), json!(20)));
+    assert_eq!(
+        range(1, "max_snippet_characters"),
+        (json!(1), json!(10_000))
+    );
 }
 
 /// Whether `text` shows any timestamp the fixtures carry: `as_of`, `published_at`.
@@ -207,6 +214,18 @@ async fn search_numbers_each_result_with_its_title_url_and_snippet() {
         seen.body,
         json!({"query": "battery gigafactory delays", "num_results": 20, "domains": ["example.com"]})
     );
+}
+
+#[tokio::test]
+async fn search_passes_the_snippet_limit_held_to_its_range() {
+    let (mcp, log) = connect("good-key").await;
+
+    for (sent, passed) in [(500, 500), (0, 1), (50_000, 10_000)] {
+        let args = json!({"query": "battery", "max_snippet_characters": sent});
+        assert_ne!(call(&mcp, "web_search", args).await.is_error, Some(true));
+        let seen = log.lock().unwrap().last().unwrap().clone();
+        assert_eq!(seen.body["max_snippet_characters"], json!(passed));
+    }
 }
 
 #[tokio::test]

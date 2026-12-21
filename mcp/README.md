@@ -53,7 +53,7 @@ to the Time Portal server only.
 
 | Tool | Arguments | Returns |
 |---|---|---|
-| `web_search` | `query`; `num_results` (1-20, default 10); `domains` | Each result's title, URL and snippet; over the live web, its published date too |
+| `web_search` | `query`; `num_results` (1-20, default 10); `domains`; `max_snippet_characters` (1-10,000, the most characters in each snippet) | Each result's title, URL and snippet; over the live web, its published date too |
 | `web_fetch` | `url`; `max_characters` (1-100,000, default 20,000) | The page's title, URL and content as text, at most 100,000 characters; over the live web, its published date too |
 
 The tools and their arguments are the same in both modes. The API's live-only options (search's
