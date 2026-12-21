@@ -3,6 +3,21 @@
 Every package in this repository shares one version. Each release lists what changed for users,
 grouped by package, breaking changes first.
 
+## Unreleased
+
+A TypeScript client on npm, and the Python packages now run on Python 3.9 and later.
+
+### Python
+
+- `epochal-api` and `epochal-sandbox` support Python 3.9 and later, down from 3.11.4. Nothing
+  else changes for users; behavior is the same on every supported version.
+
+### TypeScript
+
+- `@epochal-org/sdk`, new on npm: live and Time Portal search and fetch, the archived `page`, and
+  the raw sandbox calls, with the Python client's retry policy and error types. No dependencies;
+  runs on Node.js 18 or later, Deno, Bun and browsers, as ES modules or CommonJS, with types.
+
 ## v0.2.2
 
 The MCP server's `web_search` takes `max_snippet_characters`, the most characters in each result's

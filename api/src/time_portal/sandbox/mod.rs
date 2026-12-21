@@ -124,7 +124,7 @@ pub enum SandboxState {
 #[non_exhaustive]
 pub struct ApiFailure {
     /// A stable machine-readable code, such as `lifetime_expired`, `idle_expired`,
-    /// `out_of_memory`, `sandbox_lost` or `spend_limit_reached`.
+    /// `out_of_memory`, `sandbox_lost`, `spend_limit_reached` or `credential_revoked`.
     #[serde(rename = "type")]
     pub kind: String,
     /// What went wrong, in one sentence.

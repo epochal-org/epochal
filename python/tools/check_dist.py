@@ -18,10 +18,11 @@ import re
 import sys
 import tarfile
 import tempfile
-import tomllib
 import zipfile
 from email.message import Message
 from pathlib import Path
+
+import tomllib
 
 
 def metadata(wheel: Path) -> Message:

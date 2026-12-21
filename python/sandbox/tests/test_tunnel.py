@@ -29,14 +29,17 @@ class _BrokenWriter:
 
 
 def test_a_frame_taken_for_a_local_write_that_fails_gives_its_window_back() -> None:
-    server: Any = _tunnel._Server(relay=None, to=("127.0.0.1", 1))  # type: ignore[arg-type]
-    server._conn = _Credit()
-    stream = server._streams[1] = _tunnel._Stream()
-    stream.inbox.put_nowait((b"x" * 100, 100))
-    stream.inbox.put_nowait((b"y" * 50, 50))
+    async def go() -> Any:
+        # Made inside the loop: before 3.10 its queue and events bind the loop they're made on.
+        server: Any = _tunnel._Server(relay=None, to=("127.0.0.1", 1))  # type: ignore[arg-type]
+        server._conn = _Credit()
+        stream = server._streams[1] = _tunnel._Stream()
+        stream.inbox.put_nowait((b"x" * 100, 100))
+        stream.inbox.put_nowait((b"y" * 50, 50))
+        with pytest.raises(ConnectionResetError):
+            await server._to_local(1, stream, _BrokenWriter())
+        server._drop(1)
+        return server
 
-    with pytest.raises(ConnectionResetError):
-        asyncio.run(server._to_local(1, stream, _BrokenWriter()))
-    server._drop(1)
-
+    server = asyncio.run(go())
     assert server._conn.acked == {1: 150}, "the failed frame's and the queued frame's window"
