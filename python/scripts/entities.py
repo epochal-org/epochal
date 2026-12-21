@@ -278,7 +278,7 @@ def rust() -> str:
             out.append(f"pub enum {name} {{\n")
             variants = [_variant(v) for v in schema["x-extensible-enum"]]
             assert len(set(variants)) == len(variants), name
-            for value, variant in zip(schema["x-extensible-enum"], variants, strict=True):
+            for value, variant in zip(schema["x-extensible-enum"], variants):
                 out.append(
                     f'    /// `{value}`.\n    #[serde(rename = "{value}")]\n    {variant},\n'
                 )
@@ -369,9 +369,11 @@ def python() -> str:
         f":attr:`epochal.api.web.Entity.typed`. Every enum is open: a value this version\n"
         f'doesn\'t name reads as the ``str`` sent.\n\n{HEADER}\n"""\n\n',
         "from __future__ import annotations\n\n",
-        "import datetime as dt\nimport enum\nimport math\nfrom collections.abc import Callable\n",
-        "from dataclasses import dataclass\nfrom typing import Any, Self, TypeAlias, TypeVar\n\n",
-        "from epochal.api import _wire\nfrom epochal.api._errors import DecodeError\n\n",
+        "import datetime as dt\nimport math\nfrom collections.abc import Callable\n",
+        "from dataclasses import dataclass\n",
+        "from typing import TYPE_CHECKING, Any, TypeVar, Union\n\n",
+        "from epochal.api import _compat, _wire\nfrom epochal.api._errors import DecodeError\n\n",
+        "if TYPE_CHECKING:\n    from typing_extensions import Self, TypeAlias\n\n",
         '_T = TypeVar("_T")\n\n\n',
         "def _opt(parse: Callable[[Any], _T], value: Any) -> _T | None:\n",
         "    return None if value is None else parse(value)\n\n\n",
@@ -386,13 +388,13 @@ def python() -> str:
         "def _int(value: Any) -> int:\n",
         "    if isinstance(value, bool) or not isinstance(value, int):\n",
         '        raise TypeError(f"expected an integer, got {value!r}")\n',
-        "    return value\n\n\n",
+        "    return int(value)\n\n\n",
         "def _uint(value: Any) -> int:\n",
         "    if not 0 <= _int(value) < 2**64:\n",
         '        raise ValueError(f"expected an integer in u64 range, got {value!r}")\n',
         "    return int(value)\n\n\n",
         "def _float(value: Any) -> float:\n",
-        "    if isinstance(value, bool) or not isinstance(value, int | float):\n",
+        "    if isinstance(value, bool) or not isinstance(value, (int, float)):\n",
         '        raise TypeError(f"expected a number, got {value!r}")\n',
         "    if not math.isfinite(value):\n",
         '        raise ValueError(f"expected a finite number, got {value!r}")\n',
@@ -401,7 +403,7 @@ def python() -> str:
         "    if not isinstance(value, bool):\n",
         '        raise TypeError(f"expected a boolean, got {value!r}")\n',
         "    return value\n\n\n",
-        "class _Open(enum.StrEnum):\n",
+        "class _Open(_compat.StrEnum):\n",
         '    """An enum whose values a newer server may add; those read as the ``str`` sent."""\n',
         "\n    @classmethod\n    def read(cls, value: Any) -> Self | str:\n",
         "        text = _str(value)\n",
@@ -419,9 +421,7 @@ def python() -> str:
                 out.append(f'    {member} = "{value}"\n')
         elif schema.get("type") == "object":
             fields = [Field(f, p, schemas) for f, p in schema["properties"].items()]
-            out.append(
-                f"\n\n@dataclass(frozen=True, slots=True)\nclass {name}:\n{_py_doc(doc, '    ')}\n"
-            )
+            out.append(f"\n\n@dataclass(frozen=True)\nclass {name}:\n{_py_doc(doc, '    ')}\n")
             late = [f for f in fields if (name, f.name) in LATE]
             for f in [f for f in fields if f not in late] + late:
                 assert f.nullable or f not in late, (name, f.name)
@@ -440,15 +440,15 @@ def python() -> str:
             raise ValueError(f"no mapping for {name}")
 
     out.append(
-        "\n\n@dataclass(frozen=True, slots=True)\nclass UnknownProperties:\n"
+        "\n\n@dataclass(frozen=True)\nclass UnknownProperties:\n"
         '    """The ``properties`` of a ``type``, or a ``schema_version`` of one, that this\n'
         "    version doesn't model, as sent. ``type`` and ``schema_version`` are the entity's; a\n"
         "    modeled ``type`` with another ``schema_version`` is a layout this version wasn't\n"
         '    generated from, older or newer."""\n\n'
         "    type: str\n    schema_version: int\n    properties: dict[str, Any]\n"
     )
-    union = " | ".join([*(props for props, _ in types.values()), "UnknownProperties"])
-    out.append(f"\n\nTypedEntity: TypeAlias = {union}\n")
+    union = ", ".join([*(props for props, _ in types.values()), "UnknownProperties"])
+    out.append(f"\n\nTypedEntity: TypeAlias = Union[{union}]\n")
     out.append(
         '"""An entity\'s ``properties``, read into the class its ``type`` names. It holds\n'
         "``properties`` only: ``id``, ``type``, ``schema_version`` and ``updated_at`` stay on the\n"

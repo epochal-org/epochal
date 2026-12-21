@@ -8,14 +8,16 @@ Generated from spec/entities.json by python/scripts/entities.py; edit that scrip
 from __future__ import annotations
 
 import datetime as dt
-import enum
 import math
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Self, TypeAlias, TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar, Union
 
-from epochal.api import _wire
+from epochal.api import _compat, _wire
 from epochal.api._errors import DecodeError
+
+if TYPE_CHECKING:
+    from typing_extensions import Self, TypeAlias
 
 _T = TypeVar("_T")
 
@@ -39,7 +41,7 @@ def _str(value: Any) -> str:
 def _int(value: Any) -> int:
     if isinstance(value, bool) or not isinstance(value, int):
         raise TypeError(f"expected an integer, got {value!r}")
-    return value
+    return int(value)
 
 
 def _uint(value: Any) -> int:
@@ -49,7 +51,7 @@ def _uint(value: Any) -> int:
 
 
 def _float(value: Any) -> float:
-    if isinstance(value, bool) or not isinstance(value, int | float):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise TypeError(f"expected a number, got {value!r}")
     if not math.isfinite(value):
         raise ValueError(f"expected a finite number, got {value!r}")
@@ -62,7 +64,7 @@ def _bool(value: Any) -> bool:
     return value
 
 
-class _Open(enum.StrEnum):
+class _Open(_compat.StrEnum):
     """An enum whose values a newer server may add; those read as the ``str`` sent."""
 
     @classmethod
@@ -74,7 +76,7 @@ class _Open(enum.StrEnum):
             return text
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class Address:
     """A postal address. Any part may be `null`."""
 
@@ -103,7 +105,7 @@ class Address:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class Condition:
     """A WMO weather code and its label."""
 
@@ -120,7 +122,7 @@ class Condition:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class CryptoDailyBar:
     """One row of a crypto price history, in its `currency`: a UTC day's prices, or a week's or
     month's when the history's `interval` says so."""
@@ -163,7 +165,7 @@ class CryptoDailyBar:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class CryptoDay:
     """One UTC day of trading, rolled up from 1-minute bars."""
 
@@ -216,7 +218,7 @@ class CryptoDay:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class CryptoPriceHistory:
     """Price rows, one per UTC day with data, or per calendar week or month with data when
     `interval` says so. The last row is cut short when the range reaches the instant."""
@@ -242,7 +244,7 @@ class CryptoPriceHistory:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class CryptoPriceOnDate:
     """The UTC day of the requested `date`, clipped to the instant."""
 
@@ -298,7 +300,7 @@ class CryptoPriceOnDate:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class CryptoProperties:
     """The properties of a crypto asset, which is one coin, not a trading pair. They hold its latest
     UTC day, the price at a minute, and the price on a date or the daily history that the URL asks
@@ -345,7 +347,7 @@ class CryptoProperties:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class CryptoQuote:
     """The price at one minute."""
 
@@ -404,7 +406,7 @@ class Currency(_Open):
     ISK = "ISK"
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class DailyBar:
     """One row of a price history: a day's prices, or a week's or month's when the history's
     `interval` says so."""
@@ -444,7 +446,7 @@ class DailyBar:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class Education:
     """A period of study."""
 
@@ -470,7 +472,7 @@ class Education:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class EntityRef:
     """A reference to another entity or page."""
 
@@ -488,7 +490,7 @@ class EntityRef:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class Experience:
     """A position a person holds or held."""
 
@@ -520,7 +522,7 @@ class Experience:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class FundingRound:
     """A funding round."""
 
@@ -579,7 +581,7 @@ class FundingRoundType(_Open):
     UNDISCLOSED = "undisclosed"
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class GeoPoint:
     """A point on Earth."""
 
@@ -596,7 +598,7 @@ class GeoPoint:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class IntradayBar:
     """The prices of a span that starts at an instant, such as five minutes."""
 
@@ -632,7 +634,7 @@ class LanguageProficiency(_Open):
     NATIVE_OR_BILINGUAL = "native_or_bilingual"
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class OfferingDateFact:
     """A date fact of an offering, with when it became public."""
 
@@ -649,7 +651,7 @@ class OfferingDateFact:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class OfferingPriceFact:
     """A price per share, with when it became public."""
 
@@ -669,7 +671,7 @@ class OfferingPriceFact:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class OfferingRangeFact:
     """A price range per share, with when it became public."""
 
@@ -708,7 +710,7 @@ class OfferingStatus(_Open):
     WITHDRAWN = "withdrawn"
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class OfferingStatusFact:
     """An offering's status, with when it became public."""
 
@@ -725,7 +727,7 @@ class OfferingStatusFact:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class OfferingTextFact:
     """A text fact of an offering, with when it became public."""
 
@@ -742,7 +744,7 @@ class OfferingTextFact:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class OrganizationProperties:
     """The properties of a company."""
 
@@ -803,7 +805,7 @@ PartialDate: TypeAlias = str
 """A date to the precision the source states: `1993`, `1993-04`, or `1993-04-05`."""
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class PersonLanguage:
     """A language a person speaks."""
 
@@ -820,7 +822,7 @@ class PersonLanguage:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class PersonLocation:
     """Where a person is based."""
 
@@ -837,7 +839,7 @@ class PersonLocation:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class PersonPost:
     """A post the person published."""
 
@@ -860,7 +862,7 @@ class PersonPost:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class PersonProperties:
     """The properties of a person."""
 
@@ -904,7 +906,7 @@ class PersonProperties:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class PlaceOpeningHours:
     """The hours a place is open on one weekday."""
 
@@ -921,7 +923,7 @@ class PlaceOpeningHours:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class PlaceProperties:
     """The properties of a place, which is a business or point of interest, as of the instant."""
 
@@ -969,7 +971,7 @@ class PlaceProperties:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class PlaceRating:
     """A summary of a place's reviews."""
 
@@ -989,7 +991,7 @@ class PlaceRating:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class PlaceStarCount:
     """How many reviews gave one star level."""
 
@@ -1018,7 +1020,7 @@ class PlaceState(_Open):
     REMOVED = "removed"
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class PlaceStatus:
     """A place's state and, when it is not open, when the map first showed it."""
 
@@ -1036,7 +1038,7 @@ class PlaceStatus:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class Precipitation:
     """Precipitation in both units."""
 
@@ -1065,7 +1067,7 @@ class PriceBasis(_Open):
     ADJUSTED = "adjusted"
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class PriceChart:
     """Prices, oldest first. The field that holds the chart says what span it covers and how often."""
 
@@ -1079,7 +1081,7 @@ class PriceChart:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class PricePoint:
     """A price at a point in time."""
 
@@ -1096,7 +1098,7 @@ class PricePoint:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class PriceRange:
     """The lowest and highest price over a span."""
 
@@ -1113,7 +1115,7 @@ class PriceRange:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class RevenueRange:
     """An annual revenue band, in US dollars per year."""
 
@@ -1173,7 +1175,7 @@ class Sport(_Open):
     RACING = "racing"
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class SportsAthlete:
     """An athlete at the time asked."""
 
@@ -1211,7 +1213,7 @@ class SportsAthlete:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class SportsAthleteLine:
     """One athlete's statistics in one game."""
 
@@ -1234,7 +1236,7 @@ class SportsAthleteLine:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class SportsAthleteLines:
     """An athlete's box-score lines over a date range, oldest first."""
 
@@ -1248,7 +1250,7 @@ class SportsAthleteLines:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class SportsAthleteSeason:
     """One athlete's headline statistics for one season, stat group and team."""
 
@@ -1275,7 +1277,7 @@ class SportsAthleteSeason:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class SportsBoxLine:
     """One athlete's statistics in a game."""
 
@@ -1298,7 +1300,7 @@ class SportsBoxLine:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class SportsEntrant:
     """One athlete of an individual event."""
 
@@ -1325,7 +1327,7 @@ class SportsEntrant:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class SportsGame:
     """A game as it stood at the time asked."""
 
@@ -1406,7 +1408,7 @@ class SportsGameStatus(_Open):
     SUSPENDED = "suspended"
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class SportsGameSummary:
     """A game in a list."""
 
@@ -1467,7 +1469,7 @@ class SportsGameSummary:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class SportsGames:
     """The games of a scoreboard date range, oldest first, in dates of the league's local time zone."""
 
@@ -1488,7 +1490,7 @@ class SportsHomeAway(_Open):
     AWAY = "away"
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class SportsInjury:
     """A player's injury note as the league's injury report published it."""
 
@@ -1523,7 +1525,7 @@ class SportsInjury:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class SportsKeyEvent:
     """A goal, a card or another key moment of a game."""
 
@@ -1597,7 +1599,7 @@ class SportsKeyEventKind(_Open):
     VAR_RED_CARD_UPGRADE = "var_red_card_upgrade"
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class SportsLeader:
     """One athlete's place in a statistic."""
 
@@ -1624,7 +1626,7 @@ class SportsLeader:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class SportsLeaderStat:
     """One statistic and the athletes who lead it."""
 
@@ -1641,7 +1643,7 @@ class SportsLeaderStat:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class SportsLeaders:
     """A season's statistical leaders, in the parts of the season they are listed for."""
 
@@ -1658,7 +1660,7 @@ class SportsLeaders:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class SportsLeadersGroup:
     """The leaders of one part of a season."""
 
@@ -1689,7 +1691,7 @@ class SportsPage(_Open):
     ATHLETE = "athlete"
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class SportsPeriodScores:
     """One side's score in each period."""
 
@@ -1706,7 +1708,7 @@ class SportsPeriodScores:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class SportsProperties:
     """What we hold for a sports league, as of the time asked. A game, team or athlete page is the
     league with that page's block filled, and `page` says which. `games` and `standings` are `null`
@@ -1760,7 +1762,7 @@ class SportsProperties:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class SportsRecord:
     """A team's line in the newest table at the time asked."""
 
@@ -1793,7 +1795,7 @@ class SportsRecord:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class SportsRosterEntry:
     """A player on a team's roster."""
 
@@ -1825,7 +1827,7 @@ class SportsRosterStatus(_Open):
     FREE_AGENT = "free_agent"
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class SportsSeason:
     """A season, named by the year it starts in."""
 
@@ -1847,7 +1849,7 @@ class SportsSeasonType(_Open):
     POSTSEASON = "postseason"
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class SportsSide:
     """One side of a game."""
 
@@ -1873,7 +1875,7 @@ class SportsSide:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class SportsStandings:
     """A season's table, in groups such as conferences."""
 
@@ -1890,7 +1892,7 @@ class SportsStandings:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class SportsStandingsGroup:
     """A group of a table."""
 
@@ -1907,7 +1909,7 @@ class SportsStandingsGroup:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class SportsStandingsRow:
     """One team's or athlete's line in a table."""
 
@@ -1933,7 +1935,7 @@ class SportsStandingsRow:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class SportsStat:
     """One statistic: a table column or a box-score figure, named the same way in every sport."""
 
@@ -2257,7 +2259,7 @@ class SportsStatUnit(_Open):
     INNINGS = "innings"
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class SportsTeam:
     """A team at the time asked."""
 
@@ -2288,7 +2290,7 @@ class SportsTeam:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class StockDividend:
     """A cash dividend."""
 
@@ -2308,7 +2310,7 @@ class StockDividend:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class StockIdentifiers:
     """The identifiers of a listing."""
 
@@ -2322,7 +2324,7 @@ class StockIdentifiers:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class StockIntraday:
     """The latest traded price during or around the session, with the time it applies to. It can lag
     the time asked, more so for a stock that trades rarely."""
@@ -2374,7 +2376,7 @@ class StockIntraday:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class StockIntradayOhlc:
     """The open, high, low and close of a session's intraday trading; no longer served."""
 
@@ -2397,7 +2399,7 @@ class StockIntradayOhlc:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class StockLastHour:
     """Trading in the last hour up to `as_of`."""
 
@@ -2411,7 +2413,7 @@ class StockLastHour:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class StockMinuteClose:
     """The close of one minute."""
 
@@ -2428,7 +2430,7 @@ class StockMinuteClose:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class StockOffering:
     """An initial public offering registered with the SEC, as public at the time asked. Each fact
     says when it became public; a fact not public yet is `null`."""
@@ -2465,7 +2467,7 @@ class StockOffering:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class StockOfferingFiling:
     """A public filing of an offering's registration."""
 
@@ -2485,7 +2487,7 @@ class StockOfferingFiling:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class StockPriceHistory:
     """Price rows over a range, daily or bucketed by `interval`, with the corporate actions inside it."""
 
@@ -2519,7 +2521,7 @@ class StockPriceHistory:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class StockPriceOnDate:
     """The session at or before the requested `date`."""
 
@@ -2560,7 +2562,7 @@ class StockPriceOnDate:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class StockProperties:
     """A stock listing, followed across ticker changes, with its latest session, current quote, and
     the price on a date or the price history the URL asks for. A company that has filed to list and
@@ -2620,7 +2622,7 @@ class StockProperties:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class StockSession:
     """One daily trading session."""
 
@@ -2662,7 +2664,7 @@ class StockSession:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class StockSplit:
     """A stock split."""
 
@@ -2679,7 +2681,7 @@ class StockSplit:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class Temperature:
     """A temperature in both units. The report's own unit is exact, and the other is converted and
     rounded to 0.1."""
@@ -2711,7 +2713,7 @@ class TradingSession(_Open):
     CLOSED = "closed"
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class WeatherCurrent:
     """The latest observation, or the model's estimate for a place with no station near it or whose
     station has filed nothing in the last 3 hours."""
@@ -2742,7 +2744,7 @@ class WeatherCurrent:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class WeatherDay:
     """One local day: `today`, `yesterday`, or a row of `days`. A row of `days` is a calendar week or
     month when `days_interval` says so."""
@@ -2785,7 +2787,7 @@ class WeatherDay:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class WeatherForecast:
     """The forecast from the newest run published by the instant."""
 
@@ -2805,7 +2807,7 @@ class WeatherForecast:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class WeatherForecastDay:
     """The forecast of one local day: a row of `forecast.daily`."""
 
@@ -2831,7 +2833,7 @@ class WeatherForecastDay:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class WeatherForecastStep:
     """One forecast step."""
 
@@ -2851,7 +2853,7 @@ class WeatherForecastStep:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class WeatherProperties:
     """A place's weather at the instant. It holds the latest report, today's and yesterday's observed
     figures, and the forecast, or the observed days of a date or range. Today is the local day of
@@ -2906,7 +2908,7 @@ class WeatherProperties:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class WeatherReading:
     """One observation of a day."""
 
@@ -2947,7 +2949,7 @@ class Weekday(_Open):
     SUNDAY = "sunday"
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class Wind:
     """A wind's speed and direction."""
 
@@ -2968,7 +2970,7 @@ class Wind:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class UnknownProperties:
     """The ``properties`` of a ``type``, or a ``schema_version`` of one, that this
     version doesn't model, as sent. ``type`` and ``schema_version`` are the entity's; a
@@ -2980,16 +2982,16 @@ class UnknownProperties:
     properties: dict[str, Any]
 
 
-TypedEntity: TypeAlias = (
-    OrganizationProperties
-    | PersonProperties
-    | StockProperties
-    | CryptoProperties
-    | WeatherProperties
-    | PlaceProperties
-    | SportsProperties
-    | UnknownProperties
-)
+TypedEntity: TypeAlias = Union[
+    OrganizationProperties,
+    PersonProperties,
+    StockProperties,
+    CryptoProperties,
+    WeatherProperties,
+    PlaceProperties,
+    SportsProperties,
+    UnknownProperties,
+]
 """An entity's ``properties``, read into the class its ``type`` names. It holds
 ``properties`` only: ``id``, ``type``, ``schema_version`` and ``updated_at`` stay on the
 :class:`~epochal.api.web.Entity`. Fields this version doesn't model are left

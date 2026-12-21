@@ -10,7 +10,7 @@ import threading
 from collections.abc import Iterator, Mapping, Sequence
 from functools import partial
 from types import TracebackType
-from typing import IO, Any, Self
+from typing import IO, TYPE_CHECKING, Any, Optional
 
 from epochal.api import (
     MAX_WAIT,
@@ -36,6 +36,9 @@ from epochal.sandbox import _common as c
 from epochal.sandbox._common import Chunk, Output
 from epochal.sandbox._tunnel import Tunnel, start_tunnel
 from epochal.sandbox._window import Window
+
+if TYPE_CHECKING:
+    from typing_extensions import Self
 
 
 class Sandbox:
@@ -207,7 +210,7 @@ class Command:
     ) -> None:
         self._sandbox = sandbox
         # A bare str is kept as is, for the API to refuse; any other sequence is copied.
-        self._argv = argv if isinstance(argv, str | bytes) else list(argv)
+        self._argv = argv if isinstance(argv, (str, bytes)) else list(argv)
         self._options = dict(options or {})
 
     def __repr__(self) -> str:
@@ -370,7 +373,7 @@ class Exec:
                 self._sandbox_id, self.id, self._next_seq, **action
             )
         except EpochalError as e:
-            if isinstance(e, APIError | InvalidArgumentError) and not e.retryable:
+            if isinstance(e, (APIError, InvalidArgumentError)) and not e.retryable:
                 self._in_flight, self._unsent = None, memoryview(b"")  # Refused: drop the rest.
             raise
         self._in_flight = None
@@ -457,7 +460,7 @@ class Files:
         while True:
             spans = c.spans(offset, total, chunk)
             calls = (partial(self._read_span, path, at, n) for at, n in spans)
-            with Window[tuple[int, int | None, FileRange]]() as window:
+            with Window[tuple[int, Optional[int], FileRange]]() as window:
                 window.fill(calls)
                 while window:
                     at, length, got = window.next()

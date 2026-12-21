@@ -56,7 +56,7 @@ def test_a_box_is_built_as_asked_reported_live_and_terminated(
         "apps": ["claude", "relay"],
     }
     assert box.id == "sbx_1"
-    assert box.as_of == dt.datetime(2025, 3, 1, tzinfo=dt.UTC)
+    assert box.as_of == dt.datetime(2025, 3, 1, tzinfo=dt.timezone.utc)
     assert box.info.network is Network.TIME_PORTAL
     assert box.info.time_portal_clock is TimePortalClock.ADVANCING
     assert fake.boxes["sbx_1"].info["state"] == "live"
@@ -589,7 +589,7 @@ def test_the_agent_examples_proxy_forwards_a_chunked_request_whole(
         monkeypatch.setenv("EPOCHAL_LLM_BASE_URL", f"http://127.0.0.1:{model.server_port}/v1")
         monkeypatch.setenv("EPOCHAL_LLM_API_KEY", "xai-real")
         example = runpy.run_path(str(Path(__file__).parents[1] / "examples/agent.py"))
-        as_of = dt.datetime(2025, 3, 1, 23, 59, 59, tzinfo=dt.UTC)
+        as_of = dt.datetime(2025, 3, 1, 23, 59, 59, tzinfo=dt.timezone.utc)
         with example["serve"]("grok", as_of, 8787) as proxy:
             threading.Thread(target=proxy.serve_forever, daemon=True).start()
             with socket.create_connection(("127.0.0.1", proxy.server_port)) as conn:

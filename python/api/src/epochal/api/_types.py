@@ -5,15 +5,14 @@ from __future__ import annotations
 
 import base64
 import datetime as dt
-import enum
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
-from epochal.api import _wire, entities
+from epochal.api import _compat, _wire, entities
 
 
-class _Open(enum.StrEnum):
+class _Open(_compat.StrEnum):
     """An enum whose values a newer server may add; those read as ``UNKNOWN``."""
 
     @classmethod
@@ -52,7 +51,7 @@ class TimePortalClock(_Open):
     UNKNOWN = "unknown"
 
 
-class Category(enum.StrEnum):
+class Category(_compat.StrEnum):
     """A kind of page a search can be narrowed to; a name not listed here can be passed as a str."""
 
     NEWS = "news"
@@ -117,7 +116,7 @@ class ExitReason(_Open):
     UNKNOWN = "unknown"
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class Entity:
     """A company, person, place, crypto asset or city's weather. :attr:`typed` reads ``properties``
     into the class of its type."""
@@ -158,7 +157,7 @@ class Entity:
         return entities.typed(self.type, self.schema_version, self.properties)
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class Location:
     """Where the user a live search is for is, as a point, optionally pinned to a country. A bare
     country is a two-letter ISO 3166-1 code passed as a ``str``, such as ``"US"``."""
@@ -175,7 +174,7 @@ class Location:
         return point if self.country is None else point | {"country": self.country}
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class SearchResult:
     """One search result."""
 
@@ -208,7 +207,7 @@ class SearchResult:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class SearchResponse:
     """Web search results, ranked best first, from live search or the time portal."""
 
@@ -230,7 +229,7 @@ class SearchResponse:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class PageError:
     """Why a page could not be read."""
 
@@ -245,7 +244,7 @@ class PageError:
         return f"{self.message} (HTTP {self.http_status_code})"
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class FetchResponse:
     """A page as markdown with its metadata, from live fetch or the time portal. A page that could
     not be read is still a response, and is billed: ``status`` is :attr:`PageStatus.ERROR`,
@@ -297,7 +296,7 @@ class FetchResponse:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class Document:
     """A page as the archived document itself. A page that could not be read is still a document,
     and is billed: ``status`` is :attr:`PageStatus.ERROR`, ``page_error`` says why and ``body`` is
@@ -333,23 +332,23 @@ class Document:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class SandboxFailure:
     """Why a sandbox failed or ended."""
 
     kind: str
     """A stable machine-readable code, such as ``lifetime_expired``, ``idle_expired``,
-    ``out_of_memory`` or ``spend_limit_reached``."""
+    ``out_of_memory``, ``spend_limit_reached`` or ``credential_revoked``."""
     message: str
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class SandboxApp:
     name: str
     version: str
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class SandboxInfo:
     """A sandbox as the API describes it."""
 
@@ -400,7 +399,7 @@ class SandboxInfo:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class SandboxList:
     """A page of sandboxes."""
 
@@ -409,7 +408,7 @@ class SandboxList:
     """Where the next page starts; ``None`` on the last page."""
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class ExecExit:
     """How a command ended."""
 
@@ -429,7 +428,7 @@ class ExecExit:
         return cls(ExitReason(j["reason"]), j.get("code"), j.get("signal"))
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class ExecFrame:
     """A piece of a command's output."""
 
@@ -439,7 +438,7 @@ class ExecFrame:
     data: bytes = field(repr=False)
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class ExecOutput:
     """Output after the offsets asked for. A frame may repeat bytes before the offset asked for,
     and a gap means the box kept no copy of the bytes in it."""
@@ -460,7 +459,7 @@ class ExecOutput:
         return cls(frames, ExecExit.from_json(exit_) if exit_ else None)
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class FileStat:
     """One path's metadata."""
 
@@ -486,7 +485,7 @@ class FileStat:
         )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class FileList:
     """A page of a directory's entries."""
 
@@ -494,7 +493,7 @@ class FileList:
     next_cursor: str | None = None
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class FileRange:
     """Bytes of a file."""
 

@@ -75,7 +75,7 @@ Chunk = ExecFrame
 """A piece of a command's output; bytes are returned once, in the order the box saw them."""
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class Output:
     """A finished command's output."""
 

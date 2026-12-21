@@ -9,7 +9,7 @@ pip install epochal-sandbox
 export EPOCHAL_API_KEY=...
 ```
 
-Requires Python 3.11.4 or later. Create an API key at https://console.epochal.com/keys. Docs:
+Requires Python 3.9 or later. Create an API key at https://console.epochal.com/keys. Docs:
 https://docs.epochal.com.
 
 ```python
