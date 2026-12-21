@@ -3,6 +3,16 @@
 Every package in this repository shares one version. Each release lists what changed for users,
 grouped by package, breaking changes first.
 
+## v0.2.2
+
+The MCP server's `web_search` takes `max_snippet_characters`, the most characters in each result's
+snippet. The Rust and Python libraries are unchanged; their versions move with the release.
+
+### Rust
+
+- `epochal-mcp`: `web_search` takes an optional `max_snippet_characters`, 1 to 10,000; a value
+  outside that range is clamped to it. Left unset, each snippet is sized to its page, as before.
+
 ## v0.2.1
 
 A sandbox's `time_portal_clock`, the clock Time Portal reads its web pages and package mirrors
