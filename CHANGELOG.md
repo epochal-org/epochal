@@ -3,6 +3,10 @@
 Every package in this repository shares one version. Each release lists what changed for users,
 grouped by package, breaking changes first.
 
+## v0.3.1
+
+Simplified package READMEs and crate docs across npm, PyPI, crates.io, and docs.rs to be shorter and link to [docs.epochal.com](https://docs.epochal.com). No runtime or API changes.
+
 ## v0.3.0
 
 A TypeScript client on npm, and the Python packages now run on Python 3.9 and later.

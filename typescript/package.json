@@ -1,14 +1,14 @@
 {
   "name": "@epochal-org/sdk",
-  "version": "0.3.0",
-  "description": "Client for the Epochal API: web search and web fetch, live or held to a past instant by the time portal, and time-portal sandboxes.",
+  "version": "0.3.1",
+  "description": "Official TypeScript and JavaScript SDK for the Epochal API.",
   "keywords": [
     "epochal",
     "time-portal",
     "search",
     "sandbox"
   ],
-  "homepage": "https://epochal.com",
+  "homepage": "https://docs.epochal.com/docs/clients/sdks",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/epochal-org/epochal.git",

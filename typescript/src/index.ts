@@ -1,19 +1,7 @@
 /**
- * Client for the Epochal API: web search and web fetch over the live web, and the time portal,
- * which holds web search, web fetch and sandboxes to a past instant, so nothing published or
- * crawled after it is used.
+ * Official TypeScript and JavaScript SDK for the Epochal API.
  *
- * ```ts
- * import { Epochal } from "@epochal-org/sdk";
- *
- * const client = new Epochal();
- * for (const hit of (await client.live().search("fed rate decision")).results) {
- *   console.log(hit.title, hit.url);
- * }
- * for (const hit of (await client.timePortal("2025-03-12").search("fed rate decision")).results) {
- *   console.log(hit.title, hit.url);
- * }
- * ```
+ * Full documentation: https://docs.epochal.com
  *
  * @packageDocumentation
  */
