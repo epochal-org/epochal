@@ -221,7 +221,7 @@ def test_the_portal_holds_new_work_to_its_instant_and_reaches_a_box_by_id_alone(
     api.create_sandbox()
     api.get_sandbox("sbx_1")
 
-    assert api.portal.as_of == dt.datetime(2026, 3, 1, 23, 59, 59, tzinfo=dt.UTC)
+    assert api.portal.as_of == dt.datetime(2026, 3, 1, 23, 59, 59, tzinfo=dt.timezone.utc)
     assert fake.seen[0].headers["accept-datetime"] == "2026-03-01T23:59:59Z"
     assert "accept-datetime" not in fake.seen[1].headers
 
@@ -231,7 +231,7 @@ def test_the_portals_instant_cannot_be_changed_after_it_is_made(make_api: MakeAp
     api = make_api(fake, as_of="2026-03-01")
 
     with pytest.raises(AttributeError):
-        api.portal.as_of = dt.datetime(2024, 1, 1, tzinfo=dt.UTC)
+        api.portal.as_of = dt.datetime(2024, 1, 1, tzinfo=dt.timezone.utc)
     api.search("q")
 
     assert fake.last.headers["accept-datetime"] == "2026-03-01T23:59:59Z"

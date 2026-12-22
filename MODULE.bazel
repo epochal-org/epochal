@@ -47,15 +47,19 @@ crate.from_cargo(
 use_repo(crate, "crates")
 
 PYTHON_VERSIONS = [
+    "3.9",
     "3.11",
     "3.14",
 ]
+
+# What the tools that build and check the packages run on; the tests run on every version.
+DEFAULT_PYTHON = "3.11"
 
 python = use_extension("@rules_python//python/extensions:python.bzl", "python")
 
 [
     python.toolchain(
-        is_default = version == PYTHON_VERSIONS[0],
+        is_default = version == DEFAULT_PYTHON,
         python_version = version,
     )
     for version in PYTHON_VERSIONS

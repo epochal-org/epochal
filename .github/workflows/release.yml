@@ -14,6 +14,8 @@ on:
       - .bazelversion
       - "**/*.bazel"
       - "**/*.bzl"
+      - typescript/package.json
+      - typescript/package-lock.json
 
 permissions:
   contents: read
@@ -41,6 +43,11 @@ jobs:
               exit 1
             fi
           done
+          ts=v$(jq -r .version typescript/package.json)
+          if [[ "$ts" != "$version" ]]; then
+            echo "typescript/package.json has $ts, the crates have $version"
+            exit 1
+          fi
           if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "$version" ]]; then
             echo "tag $GITHUB_REF_NAME does not match package version $version"
             exit 1
@@ -148,10 +155,31 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+  typescript:
+    needs: plan
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: typescript
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+      - run: npm ci
+      - run: npm test
+      # `npm pack` builds dist/ through `prepack`.
+      - run: mkdir ../npm-dist && npm pack --pack-destination ../npm-dist
+      - uses: actions/upload-artifact@v5
+        with:
+          name: npm-dist
+          path: npm-dist/*.tgz
+          if-no-files-found: error
+
   # Verifying a package compiles it, build scripts included, so this job holds no credential and
   # the publish job below does not verify again.
   crates-io-check:
-    needs: [plan, binaries, python]
+    needs: [plan, binaries, python, typescript]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -202,8 +230,44 @@ jobs:
       - if: needs.plan.outputs.publish == 'true'
         run: uv publish --trusted-publishing always ${{ matrix.files }}
 
+  # Publishes the tarball the typescript job built and tested, with no repository code run here.
+  npm:
+    needs: [plan, typescript, crates-io-check]
+    environment: ${{ needs.plan.outputs.publish == 'true' && 'npm' || '' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@v6
+        with:
+          name: npm-dist
+          path: npm-dist
+      # Trusted publishing needs npm 11.5.1 or later.
+      - run: |
+          npm --version
+          node -e 'const [a, b, c] = process.argv[1].split(".").map(Number); process.exit(a > 11 || (a === 11 && (b > 5 || (b === 5 && c >= 1))) ? 0 : 1)' "$(npm --version)"
+      # A dry run of a version already on npm fails on the registry's check, so between releases
+      # it only reports that.
+      - if: needs.plan.outputs.publish != 'true'
+        run: |
+          version=$(tar -xOzf ./npm-dist/*.tgz package/package.json | jq -r .version)
+          if [[ -n "$(npm view "@epochal-org/sdk@$version" version 2>/dev/null)" ]]; then
+            echo "@epochal-org/sdk@$version is already on npm; a release bumps the version first."
+          else
+            npm publish --dry-run --access public ./npm-dist/*.tgz
+          fi
+      # Trusted publishing: npm trades the job's OIDC token for a short-lived publish token and
+      # attaches provenance.
+      - if: needs.plan.outputs.publish == 'true'
+        run: npm publish --access public ./npm-dist/*.tgz
+
   github-release:
-    needs: [plan, attest, crates-io-check, crates-io, pypi]
+    needs: [plan, attest, crates-io-check, crates-io, pypi, npm]
     # A dry run skips attest and crates-io.
     if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-latest

@@ -90,7 +90,7 @@ def test_a_crypto_asset_reads_into_its_class() -> None:
     assert coin.latest is not None
     assert coin.latest.change_pct == -3.4976
     assert coin.quote is not None
-    assert coin.quote.at == dt.datetime(2026, 11, 13, 14, 58, tzinfo=dt.UTC)
+    assert coin.quote.at == dt.datetime(2026, 11, 13, 14, 58, tzinfo=dt.timezone.utc)
     assert coin.chart is not None
     assert len(coin.chart.prices) == 3
     assert coin.price_history is None
@@ -106,7 +106,7 @@ def test_weather_reads_into_its_class() -> None:
     assert weather.yesterday is not None
     assert weather.yesterday.status is WeatherStatus.FINAL
     assert weather.forecast is not None
-    assert weather.forecast.issued_at == dt.datetime(2026, 11, 20, 12, tzinfo=dt.UTC)
+    assert weather.forecast.issued_at == dt.datetime(2026, 11, 20, 12, tzinfo=dt.timezone.utc)
     assert weather.days is None
 
 
@@ -229,7 +229,7 @@ def test_an_instant_with_fractional_seconds_reads() -> None:
 
     assert isinstance(coin, CryptoProperties)
     assert coin.quote is not None
-    assert coin.quote.at == dt.datetime(2026, 11, 13, 14, 58, 0, 250000, tzinfo=dt.UTC)
+    assert coin.quote.at == dt.datetime(2026, 11, 13, 14, 58, 0, 250000, tzinfo=dt.timezone.utc)
 
 
 @pytest.mark.parametrize(

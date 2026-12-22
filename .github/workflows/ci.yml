@@ -31,7 +31,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.11", "3.14"]
+        python: ["3.9", "3.11", "3.14"]
     steps:
       - uses: actions/checkout@v5
       - uses: bazel-contrib/setup-bazel@0.19.2
@@ -49,3 +49,26 @@ jobs:
             <(uv export --locked --all-packages --all-groups --no-emit-workspace --no-header | grep -v '^ *#')
       # ruff, mypy and pytest on this interpreter, and a check of the built sdists and wheels.
       - run: bazel test //python:python_${{ matrix.python }}
+
+  typescript:
+    name: typescript (node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["18", "20", "22", "24"]
+    defaults:
+      run:
+        working-directory: typescript
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: typescript/package-lock.json
+      # The tests check src/entities.ts against spec/entities.json, then run on this Node.
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm pack --dry-run

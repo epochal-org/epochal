@@ -10,9 +10,10 @@ import asyncio
 import contextlib
 import logging
 import threading
+from collections.abc import Coroutine
 from dataclasses import dataclass, field
 from types import TracebackType
-from typing import TYPE_CHECKING, Union
+from typing import TYPE_CHECKING, Any, Union
 
 import h2.config
 import h2.connection
@@ -189,7 +190,7 @@ class _Server:
         elif isinstance(event, h2.events.StreamReset):
             if (stream := self._drop(event.stream_id)) and stream.task:
                 stream.task.cancel()
-        elif isinstance(event, h2.events.WindowUpdated | h2.events.RemoteSettingsChanged):
+        elif isinstance(event, (h2.events.WindowUpdated, h2.events.RemoteSettingsChanged)):
             self._window.set()
         elif isinstance(event, h2.events.ConnectionTerminated):
             raise TunnelError(f"the relay closed the connection: {event.error_code!r}")
@@ -214,11 +215,9 @@ class _Server:
             return
         try:
             self._respond(sid, "200", end_stream=False)
-            async with asyncio.TaskGroup() as group:
-                group.create_task(self._to_local(sid, stream, writer))
-                group.create_task(self._to_box(sid, reader))
-        except* (OSError, h2.exceptions.ProtocolError) as e:
-            _log.debug("tunnel: stream %d ended: %r", sid, e.exceptions[0])
+            await _join(self._to_local(sid, stream, writer), self._to_box(sid, reader))
+        except (OSError, h2.exceptions.ProtocolError) as e:
+            _log.debug("tunnel: stream %d ended: %r", sid, e)
             with contextlib.suppress(h2.exceptions.ProtocolError):
                 self._conn.reset_stream(sid)
                 self._dirty.set()
@@ -355,3 +354,18 @@ def start_tunnel(relay: Exec, to: tuple[str, int]) -> Tunnel:
         thread.join()
         raise
     return Tunnel(loop, thread, inner)
+
+
+async def _join(*coroutines: Coroutine[Any, Any, None]) -> None:
+    """Runs ``coroutines`` together until all return, as a task group does: the first to raise
+    cancels the rest, which are awaited, and its error is raised."""
+    tasks = [asyncio.ensure_future(c) for c in coroutines]
+    try:
+        done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_EXCEPTION)
+    finally:
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+    for task in done:
+        if not task.cancelled() and (error := task.exception()) is not None:
+            raise error

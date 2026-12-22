@@ -135,7 +135,7 @@ def test_create_sends_the_instant_the_fields_set_and_the_key(make_api: MakeApi) 
     assert box.network is Network.TIME_PORTAL
     assert box.timeout == dt.timedelta(hours=1)
     assert box.idle_timeout == dt.timedelta(minutes=10)
-    assert box.booted_at == dt.datetime(2026, 11, 2, 18, 4, 14, tzinfo=dt.UTC)
+    assert box.booted_at == dt.datetime(2026, 11, 2, 18, 4, 14, tzinfo=dt.timezone.utc)
     assert box.metadata == {"job": "nightly"}
     assert box.apps[0].name == "relay"
     assert box.error is None

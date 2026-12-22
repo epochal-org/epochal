@@ -154,7 +154,7 @@ def test_search_sends_the_instant_and_only_the_fields_set(make_api: MakeApi) -> 
     assert body(seen) == {"query": "european battery gigafactory delays", "num_results": 5}
     hit = found.results[0]
     assert hit.url == "https://news.example.com/energy/battery-plant-delay"
-    assert hit.published_at == dt.datetime(2026, 2, 11, 6, 12, tzinfo=dt.UTC)
+    assert hit.published_at == dt.datetime(2026, 2, 11, 6, 12, tzinfo=dt.timezone.utc)
     assert hit.text is None
     assert hit.entity is None
     assert found.request_id == "req_9Zp4kL"

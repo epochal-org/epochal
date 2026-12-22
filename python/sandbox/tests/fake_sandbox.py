@@ -480,12 +480,13 @@ class FakeRelay:
         self._conn = h2.connection.H2Connection(h2.config.H2Configuration(client_side=True))
         self._writers: dict[int, asyncio.StreamWriter] = {}
         self._halves: dict[int, int] = {}
-        self._window = asyncio.Event()
         listening = threading.Event()
         execution.stdin = lambda data: self._loop.call_soon_threadsafe(self._feed, data)
         execution.signal = self._signal
 
         async def start() -> None:
+            # Made on the loop that waits on it: before 3.10 an Event binds the loop it's made on.
+            self._window = asyncio.Event()
             self._server = await asyncio.start_server(self._accept, "127.0.0.1", port)
             self._conn.initiate_connection()
             self._flush()
@@ -530,7 +531,7 @@ class FakeRelay:
                 self._half_closed(event.stream_id)
             elif isinstance(event, h2.events.StreamReset) and writer:
                 writer.close()
-            elif isinstance(event, h2.events.WindowUpdated | h2.events.RemoteSettingsChanged):
+            elif isinstance(event, (h2.events.WindowUpdated, h2.events.RemoteSettingsChanged)):
                 self._window.set()
         self._flush()
 
