@@ -1,6 +1,6 @@
 [package]
 name = "epochal-mcp"
-description = "MCP server giving an agent Epochal's web search and web fetch, over the live web or held to a past instant by the time portal."
+description = "Local MCP server and Rust library for Epochal web search and fetch."
 version = { workspace = true }
 readme = "README.md"
 exclude = ["BUILD.bazel"]

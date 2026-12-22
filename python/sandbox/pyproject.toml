@@ -1,7 +1,7 @@
 [project]
 name = "epochal-sandbox"
-version = "0.3.0"
-description = "Epochal sandboxes, in time-portal mode: Linux boxes whose clock and network are held to a past instant."
+version = "0.3.1"
+description = "Official Python SDK for Epochal Time Portal sandboxes."
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.9"
@@ -21,10 +21,11 @@ classifiers = [
   "Programming Language :: Python :: 3.14",
   "Typing :: Typed",
 ]
-dependencies = ["epochal-api>=0.3.0,<0.4", "h2>=4.1,<5"]
+dependencies = ["epochal-api>=0.3.1,<0.4", "h2>=4.1,<5"]
 
 [project.urls]
 Homepage = "https://epochal.com"
+Documentation = "https://docs.epochal.com/docs/clients/sdks"
 Repository = "https://github.com/epochal-org/epochal"
 
 [build-system]
