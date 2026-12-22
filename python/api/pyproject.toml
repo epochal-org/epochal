@@ -1,10 +1,10 @@
 [project]
 name = "epochal-api"
-version = "0.2.2"
+version = "0.3.0"
 description = "Client for the Epochal API: web search and web fetch, live or held to a past instant by the time portal, and time-portal sandboxes."
 readme = "README.md"
 license = "Apache-2.0"
-requires-python = ">=3.11.4"
+requires-python = ">=3.9"
 authors = [{ name = "Epochal" }]
 keywords = ["epochal", "time-portal", "search", "sandbox"]
 classifiers = [
@@ -13,6 +13,8 @@ classifiers = [
   "Intended Audience :: Developers",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",

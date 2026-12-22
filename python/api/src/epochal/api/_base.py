@@ -58,7 +58,7 @@ except metadata.PackageNotFoundError:
 USER_AGENT = f"epochal-api-python/{_VERSION}"
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class Call(Generic[T]):
     """One request, built once and sent as many times as it is retried."""
 
@@ -130,7 +130,7 @@ class Config:
 
 def transport_error(error: httpx.HTTPError) -> TransportError:
     """A request built wrong locally fails the same way every time, so it is not retried."""
-    local = isinstance(error, httpx.UnsupportedProtocol | httpx.LocalProtocolError)
+    local = isinstance(error, (httpx.UnsupportedProtocol, httpx.LocalProtocolError))
     return TransportError(f"request failed: {error!r}", retryable=not local)
 
 
@@ -149,7 +149,7 @@ def result(call: Call[T], response: httpx.Response, *, retried: bool) -> T:
 
 def check_argv(argv: Sequence[str]) -> list[str]:
     """``argv`` as a list, refusing a bare string (``"ls -l"`` is one program name, not two)."""
-    if isinstance(argv, str | bytes):
+    if isinstance(argv, (str, bytes)):
         raise InvalidArgumentError("argv is a sequence of strings, run without a shell; not a str")
     argv = list(argv)
     if not argv or not argv[0] or not all(isinstance(a, str) for a in argv):
@@ -190,7 +190,7 @@ def search_body(
         ("languages", languages),
         ("categories", categories),
     ):
-        if isinstance(value, str | bytes):
+        if isinstance(value, (str, bytes)):
             raise InvalidArgumentError(f"{name} is a list of strings, not a str: [{value!r}]")
     return compact(
         query=query,

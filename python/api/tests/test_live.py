@@ -75,7 +75,7 @@ def test_live_search_holds_to_no_instant_and_sends_its_own_fields(make_api: Make
     }
     assert found.as_of is None
     assert found.request_id == "7c2e5f0a"
-    assert found.results[0].published_at == dt.datetime(2026, 8, 19, 6, 12, tzinfo=dt.UTC)
+    assert found.results[0].published_at == dt.datetime(2026, 8, 19, 6, 12, tzinfo=dt.timezone.utc)
 
 
 def test_a_point_location_goes_out_as_coordinates(make_api: MakeApi) -> None:
@@ -150,7 +150,7 @@ def test_the_time_portal_answers_with_the_live_types_and_its_instant(make_api: M
     held, live = api.search("q"), api.live.search("q")
 
     assert type(held) is type(live)
-    assert held.as_of == dt.datetime(2026, 3, 1, tzinfo=dt.UTC)
+    assert held.as_of == dt.datetime(2026, 3, 1, tzinfo=dt.timezone.utc)
     assert held.results == live.results
 
 
@@ -182,7 +182,7 @@ def test_code_written_once_takes_either_handle(make_api: MakeApi) -> None:
     live, held = first_url(api.live), first_url(api)
 
     assert live == (None, held[1])
-    assert held[0] == dt.datetime(2026, 3, 1, 23, 59, 59, tzinfo=dt.UTC)
+    assert held[0] == dt.datetime(2026, 3, 1, 23, 59, 59, tzinfo=dt.timezone.utc)
     assert [r.url.path for r in fake.seen] == ["/v1/search", "/v1/time-portal/search"]
 
 

@@ -9,7 +9,7 @@ pip install epochal-api
 export EPOCHAL_API_KEY=...
 ```
 
-Requires Python 3.11.4 or later. Create an API key at https://console.epochal.com/keys;
+Requires Python 3.9 or later. Create an API key at https://console.epochal.com/keys;
 `EPOCHAL_BASE_URL` overrides the API address (default `https://api.epochal.com`). API docs:
 https://docs.epochal.com.
 

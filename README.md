@@ -1,8 +1,9 @@
 # Epochal
 
-Clients for the [Epochal](https://epochal.com) API: Rust crates, Python packages, an MCP server and
-a CLI. `epochal-api` and `epochal-sandbox` are on both crates.io and PyPI under those names;
-`epochal-mcp` and `epochal-cli` are Rust only.
+Clients for the [Epochal](https://epochal.com) API: Rust crates, Python packages, a TypeScript
+package, an MCP server and a CLI. `epochal-api` and `epochal-sandbox` are on both crates.io and
+PyPI under those names; `@epochal-org/sdk` is on npm; `epochal-mcp` and `epochal-cli` are Rust
+only.
 
 They serve the web two ways. **Live** search and fetch read the web as it is now. The **Time
 Portal** serves the web, and Linux sandboxes, as they stood at a past instant. Search and fetch
@@ -17,6 +18,7 @@ instant.
 | | Live | Time Portal |
 |---|---|---|
 | Python | `client.live().search(...)`, `.fetch(...)` | `client.time_portal(as_of).search(...)`, `.fetch(...)` |
+| TypeScript | `client.live().search(...)`, `.fetch(...)` | `client.timePortal(asOf).search(...)`, `.fetch(...)` |
 | Rust | `client.live().search(&req)`, `.fetch(&req)` | `client.time_portal(as_of).search(&req)`, `.fetch(&req)` |
 | MCP | `epochal-mcp --live` | `epochal-mcp --time-portal <as_of>` |
 | CLI | `epochal live search\|fetch ...` | `epochal time-portal search\|fetch ... --as-of <as_of>` |
@@ -36,6 +38,7 @@ Portal only: a box's clock and network are held to an instant.
 | [`cli/`](cli) | `epochal-cli` (Rust) | `epochal`: search and fetch from the shell, live or at an instant, and agent runs in a sandbox |
 | [`python/api/`](python/api) | `epochal-api` (Python) | The API client, sync and async |
 | [`python/sandbox/`](python/sandbox) | `epochal-sandbox` (Python) | Sandboxes, sync and async, with examples |
+| [`typescript/`](typescript) | `@epochal-org/sdk` (npm) | The API client for Node.js 18+, Deno, Bun and browsers |
 | [`examples/`](examples) | | Experiments from our blog posts, each one script |
 
 The pieces stack: the sandbox crates call the API crates; the MCP server uses the Rust API crate;
@@ -74,6 +77,13 @@ pip install epochal-sandbox
 python -c 'from epochal.sandbox import Sandbox
 with Sandbox.time_portal("2025-03-12").build() as box:
     print(box.command(["date", "-u"]).output().text)'
+
+# From TypeScript or JavaScript:
+npm install @epochal-org/sdk
+node --input-type=module -e 'import { Epochal } from "@epochal-org/sdk";
+const client = new Epochal();
+console.log((await client.live().search("fed rate decision")).results[0].url);
+console.log((await client.timePortal("2025-03-12").search("fed rate decision")).results[0].url);'
 ```
 
 From Rust, `cargo add epochal-sandbox` (or `-api`); [`sandbox/`](sandbox) and
@@ -83,16 +93,19 @@ From Rust, `cargo add epochal-sandbox` (or `-api`); [`sandbox/`](sandbox) and
 
 The repository is one [Bazel](https://bazel.build) workspace, and CI builds and tests with it.
 Install [Bazelisk](https://github.com/bazelbuild/bazelisk) as `bazel`; it fetches the Bazel that
-`.bazelversion` names, and Bazel fetches Rust 1.88 and Python 3.11 and 3.14 itself. On Windows it
-compiles C with clang-cl, so install LLVM alongside the Visual Studio build tools.
+`.bazelversion` names, and Bazel fetches Rust 1.88 and Python 3.9, 3.11 and 3.14 itself. On
+Windows it compiles C with clang-cl, so install LLVM alongside the Visual Studio build tools.
 
 ```sh
-bazel test //...                          # every Rust and Python test, on both Pythons
+bazel test //...                          # every Rust and Python test, on every Python
 bazel test --config=lint //...            # the same, with clippy and rustfmt
 bazel test //python:python_3.14           # ruff, mypy and pytest on one Python
 bazel build -c opt //cli:epochal //mcp:epochal-mcp
 bazel build //python/api:dist //python/sandbox:dist   # the sdists and wheels
 ```
+
+The TypeScript package builds with npm, outside Bazel: in `typescript/`, `npm ci`, then
+`npm test` (which also checks `src/entities.ts` against `spec/entities.json`) and `npm run build`.
 
 `Cargo.toml`, `Cargo.lock` and `python/pyproject.toml` stay the source of truth for dependencies,
 versions and lints, so Cargo and [uv](https://docs.astral.sh/uv/) still work for a quick loop:

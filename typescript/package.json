@@ -1,0 +1,56 @@
+{
+  "name": "@epochal-org/sdk",
+  "version": "0.3.0",
+  "description": "Client for the Epochal API: web search and web fetch, live or held to a past instant by the time portal, and time-portal sandboxes.",
+  "keywords": [
+    "epochal",
+    "time-portal",
+    "search",
+    "sandbox"
+  ],
+  "homepage": "https://epochal.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/epochal-org/epochal.git",
+    "directory": "typescript"
+  },
+  "license": "Apache-2.0",
+  "author": "Epochal",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/esm/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/esm/index.d.ts",
+        "default": "./dist/esm/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "entities": "node scripts/entities.mjs",
+    "build": "node scripts/clean.mjs dist && tsc -p tsconfig.esm.json && tsc -p tsconfig.cjs.json && node scripts/cjs-package.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node scripts/entities.mjs --check && node scripts/clean.mjs build && tsc -p tsconfig.test.json && node --test build/test/*.test.js",
+    "prepack": "npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.0",
+    "typescript": "^5.9.3"
+  }
+}

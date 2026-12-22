@@ -23,6 +23,7 @@ $changes
 
 \`\`\`sh
 pip install epochal-api==$number epochal-sandbox==$number
+npm install @epochal-org/sdk@$number
 cargo add epochal-api@$number epochal-sandbox@$number
 cargo install epochal-cli@$number epochal-mcp@$number
 \`\`\`
